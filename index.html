@@ -815,7 +815,7 @@ body::after {
     <div class="day-ring-text">
       <div class="day-ring-status"    id="dayRingStatus">Loading…</div>
       <div class="day-ring-remaining" id="dayRingRemaining">—</div>
-      <div class="day-ring-hours">8:00 AM – 12:00 AM</div>
+      <div class="day-ring-hours">5:45 AM – 10:30 PM</div>
     </div>
   </div>
 
@@ -957,8 +957,8 @@ body::after {
   // Paste your Anthropic key here to enable ✨ Polish. Empty = falls back to plain add.
   const ANTHROPIC_API_KEY = '';
 
-  const WAKE_HOUR  = 8;
-  const SLEEP_HOUR = 24;
+  const WAKE_HOUR  = 5.75;  // 5:45 AM
+  const SLEEP_HOUR = 22.5;  // 10:30 PM
 
   // ---------- storage helpers ----------
   function storeGet(key) {
