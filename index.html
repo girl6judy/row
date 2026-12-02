@@ -1546,12 +1546,13 @@ body::after {
       catSel.addEventListener('change', () => { catSel.dataset.cat = catSel.value; });
     }
     function plainAdd(text) {
-      const list = getGoals(key);
+      const k = typeof key === 'function' ? key() : key;
+      const list = getGoals(k);
       const goal = { text, done: false };
       const c = catSel ? validCat(catSel.value) : '';
       if (c) goal.cat = c;
       list.push(goal);
-      setGoals(key, list);
+      setGoals(k, list);
       input.value = '';
       reload();
     }
@@ -1588,7 +1589,7 @@ body::after {
     document.getElementById('goalInput'),
     document.getElementById('goalAddBtn'),
     document.getElementById('goalPolishBtn'),
-    todayKey(),
+    todayKey,
     document.getElementById('polishStatus'),
     loadToday,
     document.getElementById('goalCat')
@@ -1597,7 +1598,7 @@ body::after {
     document.getElementById('tomorrowInput'),
     document.getElementById('tomorrowAddBtn'),
     document.getElementById('tomorrowPolishBtn'),
-    tomorrowKey(),
+    tomorrowKey,
     document.getElementById('tomorrowStatus'),
     loadTomorrow,
     document.getElementById('tomorrowCat')
@@ -1622,14 +1623,32 @@ body::after {
     }
   };
 
+  // ---------- Day refresh ----------
+  // Score the streak from past days FIRST (rollover deletes them), then pull
+  // unfinished goals into today and redraw. Runs at boot, after the cloud
+  // copy is applied (sync would otherwise restore yesterday's keys and drop
+  // today's list), and when the 6 AM day boundary passes in an open tab.
+  // rollover() saves through localStorage, so the rolled-over list is the
+  // version that gets synced.
+  let activeDate = getActiveDateString();
+  function refreshDay() {
+    activeDate = getActiveDateString();
+    processStreak();
+    rollover();
+    loadToday();
+    loadTomorrow();
+    renderStreak();
+  }
+  window.dashGoals.refreshDay = refreshDay;
+  function checkDayChange() {
+    if (getActiveDateString() !== activeDate) refreshDay();
+  }
+
   // ---------- Boot ----------
-  rollover();
-  processStreak();
-  loadToday();
-  loadTomorrow();
-  renderStreak();
+  refreshDay();
   updateDayRing();
-  setInterval(updateDayRing, 60 * 1000);
+  setInterval(() => { updateDayRing(); checkDayChange(); }, 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayChange(); });
   startTicker();
 
   // Re-render when storage changes from another tab (or our bridged parent).
@@ -1857,6 +1876,9 @@ document.addEventListener('DOMContentLoaded', function () {
     appKey: 'goals',
     syncedPrefixes: ['goals:'],
     onApplied: function () {
+      // The cloud copy can bring back older days; roll them into today and
+      // save that, instead of letting it replace today's list.
+      if (window.dashGoals && window.dashGoals.refreshDay) window.dashGoals.refreshDay();
       window.dispatchEvent(new CustomEvent('goals-changed'));
       window.dispatchEvent(new Event('storage'));
     }
