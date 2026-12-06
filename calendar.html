@@ -1057,7 +1057,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (typeof initCloudSync !== 'function') return;
   initCloudSync({
     appKey: 'goals',
-    syncedPrefixes: ['goals:'],
+    syncedPrefixes: ['goals:', 'pgoals:'],   // same cloud copy as the home page (tasks + goals)
     onApplied: function () { if (window.__calRender) window.__calRender(); }
   });
 });

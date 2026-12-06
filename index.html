@@ -425,6 +425,34 @@ body::after {
   font-variant-numeric: tabular-nums;
 }
 
+/* ===== Goals card: daily / weekly / monthly ===== */
+.pg-tabs {
+  display: inline-flex; padding: 3px; gap: 2px;
+  border-radius: 10px;
+  background: rgba(var(--lt-rgb-255-255-255), 0.04);
+  border: 1px solid rgba(var(--lt-rgb-255-255-255), 0.08);
+}
+.pg-tabs button {
+  border: 0; background: transparent; cursor: pointer;
+  padding: 6px 12px; border-radius: 7px;
+  font-family: inherit; font-size: 12px; font-weight: 600;
+  color: var(--text-tertiary);
+}
+.pg-tabs button[aria-selected="true"] { background: rgba(var(--lt-rgb-255-255-255), 0.12); color: var(--text-primary); }
+.pg-streak {
+  flex: none;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  color: var(--text-tertiary); white-space: nowrap;
+}
+.pg-streak.is-hot { color: var(--lt-f2c063); }
+.pg-carried {
+  flex: none;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text-tertiary);
+  border: 1px dashed rgba(var(--lt-rgb-255-255-255), 0.18);
+  border-radius: 999px; padding: 1px 7px;
+}
+
 /* ===== Component 4: section + To Do List ===== */
 .section { margin-top: 8px; }
 .section-title {
@@ -904,6 +932,33 @@ body::after {
 
   <div class="section">
     <div class="section-title">To Do List</div>
+
+    <!-- GOALS: daily habits, weekly and monthly goals -->
+    <div class="gm-card" id="pgCard">
+      <div class="gm-header">
+        <div class="gm-header-left">
+          <div class="gm-eyebrow" id="pgLabel">Goals</div>
+          <div class="gm-progress-row">
+            <span class="gm-progress-num"   id="pgNum">0</span>
+            <span class="gm-progress-total" id="pgTotal">/ 0</span>
+            <span class="gm-progress-label" id="pgProgLabel">no goals yet</span>
+          </div>
+        </div>
+        <div class="pg-tabs" role="tablist" aria-label="Goal period">
+          <button type="button" role="tab" data-scope="daily"   aria-selected="true">Daily</button>
+          <button type="button" role="tab" data-scope="weekly"  aria-selected="false">Weekly</button>
+          <button type="button" role="tab" data-scope="monthly" aria-selected="false">Monthly</button>
+        </div>
+      </div>
+      <div class="gm-bar" id="pgBar"></div>
+      <ul id="pgList" class="goal-list gm-list"></ul>
+      <div id="pgEmpty" class="empty-state">No goals yet.</div>
+      <div class="goal-input-wrap gm-input-wrap">
+        <input id="pgInput" class="gm-input" type="text" autocomplete="off" aria-label="New goal">
+        <select id="pgCat" class="gm-cat-pick" data-cat="" aria-label="Category for the new goal"></select>
+        <button type="button" id="pgAdd" class="gm-add">+ Add</button>
+      </div>
+    </div>
 
     <!-- TODAY -->
     <div class="gm-card" id="gmCardToday">
@@ -1655,6 +1710,210 @@ body::after {
     }
   };
 
+  // ---------- Goals: daily habits, weekly and monthly goals ----------
+  // Stored under 'pgoals:' (never 'goals:', which the rollover treats as dates).
+  //   pgoals:daily          [{ id, text, cat? }]        recurring daily goals
+  //   pgoals:dlog           { 'YYYY-MM-DD': [ids] }      which daily goals were done each day
+  //   pgoals:w:YYYY-MM-DD   [{ text, done, cat?, carried? }]  week starting that Sunday
+  //   pgoals:m:YYYY-MM      [{ text, done, cat?, carried? }]  that month
+  // Days follow the to-do list's 6 AM boundary. Unfinished weekly/monthly
+  // goals carry into the next period; finished ones stay with theirs.
+  const PG_SCOPES = ['daily', 'weekly', 'monthly'];
+  let pgScope = 'daily';
+  try { const t = localStorage.getItem('pg_tab'); if (PG_SCOPES.includes(t)) pgScope = t; } catch (e) {}
+  const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function parseDateKey(k) { const p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function weekStartKey(dateStr) { const d = parseDateKey(dateStr); d.setDate(d.getDate() - d.getDay()); return dateToKey(d); }
+  function pgPeriodKey(scope) {
+    const t = getActiveDateString();
+    return scope === 'weekly' ? 'pgoals:w:' + weekStartKey(t) : 'pgoals:m:' + t.slice(0, 7);
+  }
+  function pgPeriodLabel(scope) {
+    const t = getActiveDateString();
+    if (scope === 'daily') return 'Daily goals — ' + formatDate(t);
+    if (scope === 'monthly') return 'Monthly goals — ' + MONTH_NAMES[Number(t.slice(5, 7)) - 1] + ' ' + t.slice(0, 4);
+    const a = parseDateKey(weekStartKey(t)), b = new Date(a); b.setDate(b.getDate() + 6);
+    const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return 'Weekly goals — ' + mon[a.getMonth()] + ' ' + a.getDate() + ' – ' + (a.getMonth() === b.getMonth() ? '' : mon[b.getMonth()] + ' ') + b.getDate();
+  }
+  // Move unfinished goals from past weeks/months into the current one.
+  function pgRollover() {
+    [['pgoals:w:', pgPeriodKey('weekly')], ['pgoals:m:', pgPeriodKey('monthly')]].forEach(([prefix, curKey]) => {
+      const cur = getGoals(curKey);
+      const texts = new Set(cur.map(g => g.text));
+      let changed = false;
+      storeListKeys(prefix).forEach(k => {
+        if (k >= curKey) return;
+        const old = getGoals(k);
+        old.forEach(g => {
+          if (!g.done && g.text && !texts.has(g.text)) {
+            const c = carryGoal(g); c.carried = true;
+            cur.push(c); texts.add(g.text); changed = true;
+          }
+        });
+        const kept = old.filter(g => g && g.done);
+        if (kept.length === old.length) return;
+        if (kept.length) storeSet(k, kept); else storeDelete(k);
+      });
+      if (changed) storeSet(curKey, cur);
+    });
+  }
+  function pgDailyLog() { const l = storeGet('pgoals:dlog'); return l && typeof l === 'object' ? l : {}; }
+  function pgStreak(id, log) {
+    const t = getActiveDateString();
+    const has = (k) => Array.isArray(log[k]) && log[k].includes(id);
+    const d = parseDateKey(t);
+    if (!has(t)) d.setDate(d.getDate() - 1);   // streak stays alive until today ends
+    let n = 0;
+    while (has(dateToKey(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function pgSetDailyDone(id, done) {
+    const log = pgDailyLog();
+    const t = getActiveDateString();
+    const ids = new Set(log[t] || []);
+    if (done) ids.add(id); else ids.delete(id);
+    log[t] = Array.from(ids);
+    // Keep about a year of history.
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 400);
+    const cut = dateToKey(cutoff);
+    Object.keys(log).forEach(k => { if (k < cut) delete log[k]; });
+    storeSet('pgoals:dlog', log);
+  }
+
+  function renderPeriodGoals() {
+    const scope = pgScope;
+    document.querySelectorAll('.pg-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.scope === scope)));
+    document.getElementById('pgLabel').textContent = pgPeriodLabel(scope);
+    const list = document.getElementById('pgList');
+    const bar = document.getElementById('pgBar');
+    list.innerHTML = ''; bar.innerHTML = '';
+    let items, doneOf;
+    const t = getActiveDateString();
+    const log = pgDailyLog();
+    const doneToday = new Set(log[t] || []);
+    if (scope === 'daily') {
+      items = getGoals('pgoals:daily');
+      doneOf = (g) => doneToday.has(g.id);
+    } else {
+      items = getGoals(pgPeriodKey(scope));
+      doneOf = (g) => !!g.done;
+    }
+    const key = scope === 'daily' ? 'pgoals:daily' : pgPeriodKey(scope);
+    const total = items.length, done = items.filter(doneOf).length;
+    document.getElementById('pgNum').textContent = done;
+    document.getElementById('pgTotal').textContent = '/ ' + total;
+    document.getElementById('pgProgLabel').textContent = !total ? 'no goals yet' : done === total ? 'all done' : (scope === 'daily' ? 'done today' : 'complete');
+    document.getElementById('pgCard').classList.toggle('gm-all-done', total > 0 && done === total);
+    const empty = document.getElementById('pgEmpty');
+    empty.style.display = total ? 'none' : 'block';
+    empty.textContent = scope === 'daily'
+      ? 'No daily goals yet — add habits you want to hit every day.'
+      : scope === 'weekly' ? 'No goals for this week yet.' : 'No goals for this month yet.';
+    document.getElementById('pgInput').placeholder = scope === 'daily'
+      ? 'Add a daily goal (e.g. Read 20 pages)…'
+      : scope === 'weekly' ? 'Add a goal for this week…' : 'Add a goal for this month…';
+
+    items.forEach((g, idx) => {
+      const isDone = doneOf(g);
+      const seg = document.createElement('div');
+      seg.className = 'gm-bar-seg' + (isDone ? ' gm-bar-seg-done' : '');
+      bar.appendChild(seg);
+
+      const li = document.createElement('li');
+      li.className = 'gm-row' + (isDone ? ' gm-row-done' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.className = 'gm-check'; cb.checked = isDone;
+      cb.setAttribute('aria-label', (isDone ? 'Mark not done: ' : 'Mark done: ') + g.text);
+      cb.addEventListener('change', () => {
+        if (scope === 'daily') pgSetDailyDone(g.id, cb.checked);
+        else {
+          const l = getGoals(key); if (!l[idx]) return;
+          l[idx].done = cb.checked;
+          if (cb.checked) l[idx].doneAt = Date.now(); else delete l[idx].doneAt;
+          setGoals(key, l);
+        }
+        renderPeriodGoals();
+      });
+      li.appendChild(cb);
+
+      const text = document.createElement('span');
+      text.className = 'gm-text';
+      text.textContent = g.text;
+      li.appendChild(text);
+      makeInlineEdit(text, null, idx, key, renderPeriodGoals);
+
+      if (scope === 'daily') {
+        const n = pgStreak(g.id, log);
+        if (n > 0) {
+          const st = document.createElement('span');
+          st.className = 'pg-streak' + (n >= 3 ? ' is-hot' : '');
+          st.textContent = '🔥 ' + n;
+          st.title = n + '-day streak';
+          st.setAttribute('aria-label', n + '-day streak');
+          li.appendChild(st);
+        }
+      } else if (g.carried && !isDone) {
+        const c = document.createElement('span');
+        c.className = 'pg-carried';
+        c.textContent = 'carried over';
+        li.appendChild(c);
+      }
+
+      const cat = document.createElement('select');
+      cat.className = 'gm-cat';
+      cat.setAttribute('aria-label', 'Category for "' + g.text + '"');
+      fillCatOptions(cat, g.cat, '+ Tag');
+      Array.from(cat.options).forEach(o => { const c = CATEGORIES.find(x => x.id === o.value); if (c) o.textContent = c.label; });
+      cat.addEventListener('change', () => {
+        const l = getGoals(key); if (!l[idx]) return;
+        if (cat.value) l[idx].cat = cat.value; else delete l[idx].cat;
+        setGoals(key, l); renderPeriodGoals();
+      });
+      li.appendChild(cat);
+
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'goal-delete'; del.textContent = '×';
+      del.setAttribute('aria-label', 'Delete goal "' + g.text + '"');
+      del.addEventListener('click', () => {
+        const l = getGoals(key); l.splice(idx, 1); setGoals(key, l);
+        renderPeriodGoals();
+      });
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+  }
+
+  function addPeriodGoal() {
+    const input = document.getElementById('pgInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const cat = validCat(document.getElementById('pgCat').value);
+    if (pgScope === 'daily') {
+      const l = getGoals('pgoals:daily');
+      const g = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text };
+      if (cat) g.cat = cat;
+      l.push(g); setGoals('pgoals:daily', l);
+    } else {
+      const key = pgPeriodKey(pgScope);
+      const l = getGoals(key);
+      const g = { text, done: false };
+      if (cat) g.cat = cat;
+      l.push(g); setGoals(key, l);
+    }
+    input.value = '';
+    renderPeriodGoals();
+  }
+  fillCatOptions(document.getElementById('pgCat'), '', 'No category');
+  document.getElementById('pgCat').addEventListener('change', (e) => { e.target.dataset.cat = e.target.value; });
+  document.getElementById('pgAdd').addEventListener('click', addPeriodGoal);
+  document.getElementById('pgInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPeriodGoal(); } });
+  document.querySelectorAll('.pg-tabs button').forEach(b => b.addEventListener('click', () => {
+    pgScope = b.dataset.scope;
+    try { localStorage.setItem('pg_tab', pgScope); } catch (e) {}
+    renderPeriodGoals();
+  }));
+
   // ---------- Day refresh ----------
   // Score the streak from past days FIRST (rollover deletes them), then pull
   // unfinished goals into today and redraw. Runs at boot, after the cloud
@@ -1667,6 +1926,8 @@ body::after {
     activeDate = getActiveDateString();
     processStreak();
     rollover();
+    pgRollover();
+    renderPeriodGoals();
     loadToday();
     loadTomorrow();
     renderStreak();
@@ -1685,7 +1946,7 @@ body::after {
 
   // Re-render when storage changes from another tab (or our bridged parent).
   window.addEventListener('storage', () => {
-    loadToday(); loadTomorrow(); renderStreak();
+    loadToday(); loadTomorrow(); renderStreak(); renderPeriodGoals();
   });
 })();
 </script>
@@ -1906,7 +2167,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (typeof initCloudSync !== 'function') return;
   initCloudSync({
     appKey: 'goals',
-    syncedPrefixes: ['goals:'],
+    syncedPrefixes: ['goals:', 'pgoals:'],
     onApplied: function () {
       // The cloud copy can bring back older days; roll them into today and
       // save that, instead of letting it replace today's list.
