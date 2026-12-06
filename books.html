@@ -141,7 +141,24 @@ button, input, select, textarea { font-family: inherit; }
   box-shadow: inset 4px 0 0 rgba(0,0,0,0.18), 0 4px 12px rgba(0,0,0,0.3);
   overflow: hidden; word-break: break-word;
 }
+.cover { position: relative; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
 .book-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+/* cover picker in the book window */
+.cover-pick { display: flex; gap: 14px; align-items: flex-start; }
+.cover-pick .cover { width: 84px; height: 124px; font-size: 11px; }
+.cover-tools { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.cover-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.cover-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.cover-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 8px; }
+.cover-results:empty { display: none; }
+.cover-opt {
+  position: relative; aspect-ratio: 2 / 3; padding: 0; border-radius: 4px; overflow: hidden; cursor: pointer;
+  border: 2px solid transparent; background: rgba(var(--ink), 0.06);
+}
+.cover-opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-opt:hover, .cover-opt:focus-visible { border-color: var(--chart); outline: none; }
+.cover-status { font-size: 12px; color: var(--text-3); min-height: 16px; }
 .book-title { font-family: var(--serif); font-size: 17px; font-weight: 700; color: var(--text-1); line-height: 1.2; }
 .book-author { font-size: 12.5px; color: var(--text-2); }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--text-3); }
@@ -361,6 +378,21 @@ button, input, select, textarea { font-family: inherit; }
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <h2 id="modalTitle">Add a book</h2>
     <form class="form" id="bookForm" autocomplete="off">
+      <div class="full cover-pick">
+        <div class="cover" id="fCoverPreview" aria-hidden="true"></div>
+        <div class="cover-tools">
+          <div class="cover-label">Cover</div>
+          <div class="cover-btns">
+            <button type="button" class="btn btn-sm" id="coverFind">Find cover</button>
+            <button type="button" class="btn btn-sm" id="coverUpload">Upload</button>
+            <button type="button" class="btn btn-sm" id="coverLink">Paste link</button>
+            <button type="button" class="btn btn-sm btn-danger" id="coverRemove">Remove</button>
+          </div>
+          <input type="file" id="coverFile" accept="image/*" hidden>
+          <div class="cover-results" id="coverResults" role="listbox" aria-label="Cover results"></div>
+          <div class="cover-status" id="coverStatus" role="status" aria-live="polite"></div>
+        </div>
+      </div>
       <label class="full">Title<input id="fTitle" required></label>
       <label>Author<input id="fAuthor"></label>
       <label>Genre<input id="fGenre" list="genreList" placeholder="e.g. Fantasy"></label>
@@ -578,8 +610,11 @@ button, input, select, textarea { font-family: inherit; }
     h += '<span class="off">' + '★'.repeat(5 - full - (half ? 1 : 0)) + '</span>';
     return '<span class="stars" role="img" aria-label="' + r + ' out of 5 stars">' + h + '</span>';
   }
+  // Cover image when set (falls back to the colored title cover if it fails to load).
+  const safeCover = (u) => /^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)/i.test(u || '') ? u : '';
   function coverHTML(b, small) {
-    return '<div class="cover" style="--g:' + genreColor(b.genre) + '" aria-hidden="true">' + (small ? '' : esc(b.title)) + '</div>';
+    const img = safeCover(b.cover) ? '<img src="' + esc(b.cover) + '" alt="" loading="lazy" onerror="this.remove()">' : '';
+    return '<div class="cover" style="--g:' + genreColor(b.genre) + '" aria-hidden="true">' + (small ? '' : esc(b.title)) + img + '</div>';
   }
   function genreHTML(b) { return b.genre ? '<span class="genre-chip" style="--g:' + genreColor(b.genre) + '">' + esc(b.genre) + '</span>' : ''; }
 
@@ -757,7 +792,13 @@ button, input, select, textarea { font-family: inherit; }
   // ===========================================================
   // MODAL (add / edit)
   // ===========================================================
-  let editing = null, lastFocus = null;
+  let editing = null, lastFocus = null, draftCover = '';
+  function showCoverPreview() {
+    const el = $('fCoverPreview');
+    el.style.setProperty('--g', genreColor(F('fGenre').value));
+    el.innerHTML = esc(F('fTitle').value || 'Title') + (safeCover(draftCover) ? '<img src="' + esc(draftCover) + '" alt="" onerror="this.remove()">' : '');
+    $('coverRemove').hidden = !draftCover;
+  }
   const F = (id) => $(id);
   function openModal(b, forceStatus) {
     lastFocus = document.activeElement;
@@ -774,6 +815,9 @@ button, input, select, textarea { font-family: inherit; }
     F('fFinished').value = b ? (b.finished || '') : '';
     F('fRating').value = b ? String(b.rating || 0) : '0';
     F('fReview').value = b ? (b.review || '') : '';
+    draftCover = b && b.cover ? b.cover : '';
+    $('coverResults').innerHTML = ''; $('coverStatus').textContent = '';
+    showCoverPreview();
     if (forceStatus === 'finished') { F('fFinished').value = F('fFinished').value || today(); if (b && b.pages) F('fCurrent').value = b.pages; }
     syncStatusFields();
     $('delBtn').hidden = !b;
@@ -791,6 +835,87 @@ button, input, select, textarea { font-family: inherit; }
     if (s === 'reading' && !F('fStarted').value) F('fStarted').value = today();
   }
   F('fStatus').addEventListener('change', syncStatusFields);
+  F('fTitle').addEventListener('input', showCoverPreview);
+  F('fGenre').addEventListener('input', showCoverPreview);
+
+  // Find cover: Open Library's free cover search (title + author).
+  $('coverFind').addEventListener('click', async () => {
+    const title = F('fTitle').value.trim();
+    const status = $('coverStatus'), box = $('coverResults');
+    if (!title) { status.textContent = 'Type the title first.'; F('fTitle').focus(); return; }
+    status.textContent = 'Searching…'; box.innerHTML = '';
+    const q = new URLSearchParams({ title, fields: 'title,author_name,cover_i,first_publish_year', limit: '12' });
+    const author = F('fAuthor').value.trim();
+    if (author) q.set('author', author);
+    try {
+      const res = await fetch('https://openlibrary.org/search.json?' + q.toString());
+      const data = await res.json();
+      const hits = (data.docs || []).filter(d => d.cover_i).slice(0, 8);
+      if (!hits.length) { status.textContent = 'No covers found. Try Upload or Paste link.'; return; }
+      status.textContent = 'Tap a cover to use it.';
+      box.innerHTML = hits.map(d => {
+        const url = 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg';
+        const label = (d.title || '') + (d.author_name ? ' by ' + d.author_name[0] : '') + (d.first_publish_year ? ' (' + d.first_publish_year + ')' : '');
+        return '<button type="button" class="cover-opt" role="option" data-url="' + url + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">'
+          + '<img src="https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>';
+      }).join('');
+    } catch (e) {
+      status.textContent = "Couldn't reach the cover search. Check your connection, or use Upload.";
+    }
+  });
+  $('coverResults').addEventListener('click', (e) => {
+    const opt = e.target.closest('.cover-opt');
+    if (!opt) return;
+    draftCover = opt.dataset.url;
+    $('coverResults').innerHTML = '';
+    $('coverStatus').textContent = 'Cover selected. Save to keep it.';
+    showCoverPreview();
+  });
+
+  // Upload: shrink to a small JPEG thumbnail (~240×360) so it syncs with your books.
+  $('coverUpload').addEventListener('click', () => $('coverFile').click());
+  $('coverFile').addEventListener('change', () => {
+    const file = $('coverFile').files && $('coverFile').files[0];
+    $('coverFile').value = '';
+    if (!file) return;
+    const status = $('coverStatus');
+    status.textContent = 'Preparing image…';
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const W = 240, H = 360;
+        const scale = Math.max(W / img.width, H / img.height);   // fill a 2:3 frame, center-crop
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const ctx = c.getContext('2d');
+        const w = img.width * scale, h = img.height * scale;
+        ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+        try { draftCover = c.toDataURL('image/jpeg', 0.78); } catch (e) { status.textContent = "Couldn't use that image."; return; }
+        status.textContent = 'Cover added. Save to keep it.';
+        $('coverResults').innerHTML = '';
+        showCoverPreview();
+      };
+      img.onerror = () => { status.textContent = "That file isn't an image I can read."; };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Paste link: any https image address.
+  $('coverLink').addEventListener('click', () => {
+    const url = (prompt('Paste the image link (https://…):', /^https:/.test(draftCover) ? draftCover : '') || '').trim();
+    if (!url) return;
+    if (!/^https:\/\//i.test(url)) { $('coverStatus').textContent = 'Use a link that starts with https://'; return; }
+    draftCover = url;
+    $('coverStatus').textContent = 'Cover set. Save to keep it.';
+    showCoverPreview();
+  });
+  $('coverRemove').addEventListener('click', () => {
+    draftCover = '';
+    $('coverStatus').textContent = 'Cover removed. Save to confirm.';
+    showCoverPreview();
+  });
   $('bookForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const title = F('fTitle').value.trim();
@@ -809,6 +934,7 @@ button, input, select, textarea { font-family: inherit; }
     b.finished = (b.status === 'finished' || b.status === 'dnf') ? (F('fFinished').value || today()) : '';
     b.rating = b.status === 'finished' ? Number(F('fRating').value) || 0 : 0;
     b.review = F('fReview').value.trim();
+    if (safeCover(draftCover)) b.cover = draftCover; else delete b.cover;
     if (wasNew) state.books.push(b);
     // Finishing a book counts as a reading day.
     if (b.status === 'finished' && prevStatus !== 'finished' && b.finished === today()) logReading(today(), 0);
