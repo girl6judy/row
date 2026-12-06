@@ -103,6 +103,160 @@ body::after {
   max-width: 1100px;
   margin: 0 auto;
 }
+.home-main { min-width: 0; }
+
+/* ===== Calendar (left column on desktop, top card on phones) ===== */
+@media (min-width: 1100px) {
+  .page {
+    max-width: 1520px;
+    display: grid;
+    grid-template-columns: 460px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .home-cal {
+    position: sticky; top: 76px;
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .home-cal::-webkit-scrollbar { display: none; }
+}
+.home-cal { margin-bottom: 22px; }
+.cal-card {
+  border-radius: 16px;
+  padding: 16px;
+  background: rgba(var(--lt-rgb-255-255-255), 0.04);
+  backdrop-filter: blur(24px) saturate(1.2);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+}
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.cal-title-btn {
+  display: flex; align-items: center; gap: 8px;
+  border: 0; background: transparent; padding: 0; cursor: pointer;
+  font-family: inherit; color: var(--text-primary);
+  font-size: 18px; font-weight: 700; letter-spacing: -0.01em;
+}
+.cal-title-btn .cal-caret { font-size: 11px; color: var(--text-tertiary); transition: transform 0.2s; }
+.cal-title-btn[aria-expanded="false"] .cal-caret { transform: rotate(-90deg); }
+.cal-nav { display: flex; gap: 4px; }
+.cal-nav button {
+  min-width: 32px; height: 30px; padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(var(--lt-rgb-255-255-255), 0.10);
+  background: rgba(var(--lt-rgb-255-255-255), 0.04);
+  color: var(--text-primary);
+  font-family: inherit; font-size: 12px; font-weight: 600;
+  cursor: pointer;
+}
+.cal-nav button:hover { background: rgba(var(--lt-rgb-255-255-255), 0.08); }
+.cal-dow {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 4px;
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 800;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-tertiary); text-align: center;
+}
+.cal-grid {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid rgba(var(--lt-rgb-255-255-255), 0.06);
+  border-left: 1px solid rgba(var(--lt-rgb-255-255-255), 0.06);
+}
+.cal-day {
+  position: relative;
+  min-height: 78px; min-width: 0;
+  padding: 4px 3px 5px;
+  border-right: 1px solid rgba(var(--lt-rgb-255-255-255), 0.06);
+  border-bottom: 1px solid rgba(var(--lt-rgb-255-255-255), 0.06);
+  cursor: pointer;
+  outline: none;
+  transition: background 0.15s;
+}
+.cal-day:hover { background: rgba(var(--lt-rgb-255-255-255), 0.03); }
+.cal-day:focus-visible { box-shadow: inset 0 0 0 2px rgba(var(--lt-rgb-255-255-255), 0.35); }
+.cal-day.is-other-month .cal-num { color: var(--text-tertiary); opacity: 0.45; }
+.cal-day.is-weekend { background: rgba(var(--lt-rgb-255-255-255), 0.015); }
+.cal-day.is-selected { background: rgba(var(--lt-rgb-255-255-255), 0.07); box-shadow: inset 0 0 0 1.5px rgba(var(--lt-rgb-255-255-255), 0.22); }
+.cal-day.is-drop { background: rgba(107,227,164,0.10); box-shadow: inset 0 0 0 1.5px var(--success); }
+.cal-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 4px;
+  margin: 0 0 3px 1px;
+  border-radius: 999px;
+  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.cal-day.is-today .cal-num { background: var(--pomo-focus); color: #fff; font-weight: 800; }
+.cal-chips { display: flex; flex-direction: column; gap: 2px; }
+.cal-chip {
+  display: block; min-width: 0;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 9.5px; font-weight: 600; line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--text-primary);
+  background: rgba(var(--lt-rgb-255-255-255), 0.08);
+  border-left: 2px solid var(--text-tertiary);
+}
+.cal-chip[draggable="true"] { cursor: grab; }
+.cal-chip[data-cat="work"]     { border-left-color: var(--cat-work);     background: color-mix(in srgb, var(--cat-work) 16%, transparent); }
+.cal-chip[data-cat="personal"] { border-left-color: var(--cat-personal); background: color-mix(in srgb, var(--cat-personal) 16%, transparent); }
+.cal-chip[data-cat="business"] { border-left-color: var(--cat-business); background: color-mix(in srgb, var(--cat-business) 16%, transparent); }
+.cal-chip[data-cat="property"] { border-left-color: var(--cat-property); background: color-mix(in srgb, var(--cat-property) 16%, transparent); }
+.cal-chip.is-done { opacity: 0.45; text-decoration: line-through; }
+.cal-more { font-size: 9.5px; font-weight: 700; color: var(--text-tertiary); padding-left: 4px; }
+
+.cal-agenda { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(var(--lt-rgb-255-255-255), 0.06); }
+.cal-agenda-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cal-agenda-title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.cal-agenda-count {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-tertiary);
+}
+.cal-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cal-item {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(var(--lt-rgb-255-255-255), 0.035);
+  border: 1px solid rgba(var(--lt-rgb-255-255-255), 0.06);
+}
+.cal-item .gm-check { width: 20px; height: 20px; }
+.cal-item-text { flex: 1 1 120px; min-width: 0; font-size: 13px; color: var(--text-primary); word-break: break-word; }
+.cal-item.is-done .cal-item-text { text-decoration: line-through; opacity: 0.5; }
+.cal-move {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(var(--lt-rgb-255-255-255), 0.10);
+  background: rgba(var(--lt-rgb-255-255-255), 0.04);
+  color: var(--text-tertiary);
+  font-family: inherit; font-size: 11px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { .cal-move { color-scheme: light; } }
+.cal-del { border: 0; background: transparent; color: var(--text-tertiary); font-size: 16px; cursor: pointer; padding: 0 4px; }
+.cal-del:hover { color: var(--danger); }
+.cal-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cal-add .gm-input { flex: 1 1 100%; padding: 9px 12px; font-size: 13px; }
+.cal-add .gm-cat-pick { flex: 1 1 auto; padding: 9px 10px; font-size: 12px; }
+.cal-add .gm-add { padding: 9px 16px; font-size: 12px; }
+.cal-past-note { margin-top: 10px; font-size: 11.5px; font-style: italic; color: var(--text-tertiary); }
+.cal-past-note[hidden], #calAdd[hidden], #calBody[hidden] { display: none; }
+@media (max-width: 600px) {
+  .cal-card { padding: 14px 12px; }
+  .cal-day { min-height: 52px; padding: 3px 2px; }
+  .cal-num { font-size: 10.5px; min-width: 18px; height: 18px; }
+  /* Phones: tasks become thin colored bars; tap a day to see them. */
+  .cal-chip { font-size: 0; height: 4px; padding: 0; border-left-width: 0; border-radius: 2px; }
+  .cal-chip[data-cat=""] { background: var(--text-tertiary); }
+  .cal-chip[data-cat="work"]     { background: var(--cat-work); }
+  .cal-chip[data-cat="personal"] { background: var(--cat-personal); }
+  .cal-chip[data-cat="business"] { background: var(--cat-business); }
+  .cal-chip[data-cat="property"] { background: var(--cat-property); }
+  .cal-more { font-size: 8.5px; padding-left: 1px; }
+}
 
 /* ===== Component 1: page title ===== */
 .dash-title {
@@ -778,6 +932,42 @@ body::after {
 <body>
 <div class="page">
 
+  <!-- CALENDAR (left column on desktop) — wiring at the bottom of this file -->
+  <aside class="home-cal" id="homeCal" aria-label="Calendar">
+    <div class="cal-card">
+      <div class="cal-head">
+        <button type="button" class="cal-title-btn" id="calCollapse" aria-expanded="true" aria-controls="calBody">
+          <span id="calTitle">Calendar</span><span class="cal-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="cal-nav">
+          <button type="button" id="calPrev" aria-label="Previous month">‹</button>
+          <button type="button" id="calToday">Today</button>
+          <button type="button" id="calNext" aria-label="Next month">›</button>
+        </div>
+      </div>
+      <div id="calBody">
+        <div class="cal-dow" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div class="cal-grid" id="calGrid" role="grid" aria-label="Month"></div>
+        <div class="cal-agenda">
+          <div class="cal-agenda-head">
+            <div class="cal-agenda-title" id="calAgendaTitle">—</div>
+            <div class="cal-agenda-count" id="calAgendaCount"></div>
+          </div>
+          <ul class="cal-list" id="calAgendaList"></ul>
+          <div class="empty-state" id="calAgendaEmpty">No tasks on this day.</div>
+          <div class="cal-add" id="calAdd">
+            <input id="calInput" class="gm-input" type="text" autocomplete="off" aria-label="New task for the selected day">
+            <select id="calCat" class="gm-cat-pick" data-cat="" aria-label="Category for the new task"></select>
+            <button type="button" id="calAddBtn" class="gm-add">+ Add</button>
+          </div>
+          <div class="cal-past-note" id="calPastNote" hidden>Past day: unfinished tasks already moved to today.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="home-main">
+
   <h1 class="dash-title">Sediqua's Dashboard</h1>
 
   <div class="ticker-row">
@@ -948,6 +1138,7 @@ body::after {
     </div>
   </div>
 
+  </main>
 </div>
 
 <script>
@@ -1060,7 +1251,11 @@ body::after {
           texts.add(g.text);
         }
       });
-      storeDelete(k);
+      // Keep finished tasks on their day (the calendar shows them);
+      // unfinished ones have moved to today.
+      const kept = old.filter(g => g && g.done);
+      if (kept.length === old.length) return;
+      if (kept.length) storeSet(k, kept); else storeDelete(k);
     });
     setGoals(todayK, today);
   }
@@ -1640,6 +1835,20 @@ body::after {
     renderStreak();
   }
   window.dashGoals.refreshDay = refreshDay;
+
+  // Calendar bridge: read/write any day's tasks with the same storage and
+  // rules as the to-do list ('goals:YYYY-MM-DD').
+  window.dashGoals.calendar = {
+    activeDate: getActiveDateString,
+    list: (d) => getGoals('goals:' + d),
+    save: (d, list) => setGoals('goals:' + d, list),
+    dates: () => storeListKeys('goals:').map(k => k.slice('goals:'.length)),
+    reloadLists: () => { loadToday(); loadTomorrow(); },
+    categories: CATEGORIES,
+    validCat: validCat,
+    fillCatOptions: fillCatOptions,
+    formatDate: formatDate
+  };
   function checkDayChange() {
     if (getActiveDateString() !== activeDate) refreshDay();
   }
@@ -1656,6 +1865,276 @@ body::after {
     loadToday(); loadTomorrow(); renderStreak();
   });
 })();
+</script>
+<script>
+// =============================================================
+// Calendar: month grid + day panel. Tasks are the to-do list's own
+// per-day lists, so a task assigned to a date becomes that day's
+// "Today" list when it arrives.
+// =============================================================
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict';
+  const G = window.dashGoals && window.dashGoals.calendar;
+  if (!G) return;
+  const $ = (id) => document.getElementById(id);
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MAX_CHIPS = 3;
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function keyOf(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
+  function parseKey(k) { const p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+
+  const today = () => G.activeDate();
+  let selected = today();
+  let view = parseKey(selected); view.setDate(1);
+
+  // Collapse state (phones mostly) is per device.
+  const body = $('calBody'), collapseBtn = $('calCollapse');
+  function setCollapsed(c) {
+    body.hidden = c;
+    collapseBtn.setAttribute('aria-expanded', String(!c));
+    try { localStorage.setItem('cal_collapsed', c ? '1' : '0'); } catch (e) {}
+  }
+  try { if (localStorage.getItem('cal_collapsed') === '1') setCollapsed(true); } catch (e) {}
+  collapseBtn.addEventListener('click', () => setCollapsed(!body.hidden));
+
+  function isPast(k) { return k < today(); }
+
+  // ---- month grid ----
+  function renderGrid() {
+    const y = view.getFullYear(), m = view.getMonth();
+    $('calTitle').textContent = MONTHS[m] + ' ' + y;
+    const first = new Date(y, m, 1);
+    const start = new Date(y, m, 1 - first.getDay());          // Sunday on or before the 1st
+    const last = new Date(y, m + 1, 0);
+    const weeks = Math.ceil((first.getDay() + last.getDate()) / 7);
+    const grid = $('calGrid');
+    grid.innerHTML = '';
+    const t = today();
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const k = keyOf(d.getFullYear(), d.getMonth(), d.getDate());
+      const tasks = G.list(k);
+      const cell = document.createElement('div');
+      cell.className = 'cal-day'
+        + (d.getMonth() !== m ? ' is-other-month' : '')
+        + (d.getDay() === 0 || d.getDay() === 6 ? ' is-weekend' : '')
+        + (k === t ? ' is-today' : '')
+        + (k === selected ? ' is-selected' : '');
+      cell.dataset.date = k;
+      cell.setAttribute('role', 'gridcell');
+      cell.tabIndex = k === selected ? 0 : -1;
+      cell.setAttribute('aria-selected', String(k === selected));
+      cell.setAttribute('aria-label', G.formatDate(k) + (k === t ? ', today' : '') + ', ' +
+        (tasks.length ? tasks.length + (tasks.length === 1 ? ' task' : ' tasks') : 'no tasks'));
+
+      const num = document.createElement('span');
+      num.className = 'cal-num';
+      num.textContent = d.getDate();
+      cell.appendChild(num);
+
+      const chips = document.createElement('div');
+      chips.className = 'cal-chips';
+      // Open tasks first, then finished ones.
+      const order = tasks.map((g, idx) => ({ g, idx })).sort((a, b) => (a.g.done ? 1 : 0) - (b.g.done ? 1 : 0));
+      order.slice(0, MAX_CHIPS).forEach(({ g, idx }) => {
+        const c = document.createElement('div');
+        c.className = 'cal-chip' + (g.done ? ' is-done' : '');
+        c.dataset.cat = G.validCat(g.cat);
+        c.textContent = g.text;
+        c.title = g.text;
+        if (!isPast(k) && !g.done) {
+          c.draggable = true;
+          c.addEventListener('dragstart', (e) => {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', JSON.stringify({ from: k, idx }));
+          });
+        }
+        chips.appendChild(c);
+      });
+      if (order.length > MAX_CHIPS) {
+        const more = document.createElement('div');
+        more.className = 'cal-more';
+        more.textContent = '+' + (order.length - MAX_CHIPS) + ' more';
+        chips.appendChild(more);
+      }
+      cell.appendChild(chips);
+
+      cell.addEventListener('click', () => select(k));
+      cell.addEventListener('keydown', (e) => onCellKey(e, k));
+      if (!isPast(k)) {
+        cell.addEventListener('dragover', (e) => { e.preventDefault(); cell.classList.add('is-drop'); });
+        cell.addEventListener('dragleave', () => cell.classList.remove('is-drop'));
+        cell.addEventListener('drop', (e) => {
+          e.preventDefault();
+          cell.classList.remove('is-drop');
+          try {
+            const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+            moveTask(data.from, data.idx, k);
+          } catch (err) {}
+        });
+      }
+      grid.appendChild(cell);
+    }
+  }
+
+  // Arrow keys move the selection; Enter/Space selects.
+  function onCellKey(e, k) {
+    const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    if (steps[e.key] != null) {
+      e.preventDefault();
+      const d = parseKey(k); d.setDate(d.getDate() + steps[e.key]);
+      select(keyOf(d.getFullYear(), d.getMonth(), d.getDate()), true);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      select(k);
+    }
+  }
+
+  // ---- day panel ----
+  function renderAgenda() {
+    const k = selected;
+    const tasks = G.list(k);
+    const past = isPast(k);
+    $('calAgendaTitle').textContent = (k === today() ? 'Today · ' : '') + G.formatDate(k);
+    const open = tasks.filter(g => !g.done).length;
+    $('calAgendaCount').textContent = tasks.length ? (open + ' open · ' + (tasks.length - open) + ' done') : '';
+    const list = $('calAgendaList');
+    list.innerHTML = '';
+    $('calAgendaEmpty').style.display = tasks.length ? 'none' : 'block';
+    $('calAdd').hidden = past;
+    $('calPastNote').hidden = !past;
+    $('calInput').placeholder = 'Add a task for ' + G.formatDate(k) + '…';
+
+    tasks.forEach((g, idx) => {
+      const li = document.createElement('li');
+      li.className = 'cal-item' + (g.done ? ' is-done' : '');
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.className = 'gm-check'; cb.checked = !!g.done;
+      cb.disabled = past;
+      cb.setAttribute('aria-label', (g.done ? 'Mark not done: ' : 'Mark done: ') + g.text);
+      cb.addEventListener('change', () => {
+        const l = G.list(k); if (!l[idx]) return;
+        l[idx].done = cb.checked;
+        if (cb.checked) l[idx].doneAt = Date.now(); else delete l[idx].doneAt;
+        G.save(k, l); afterChange();
+      });
+      li.appendChild(cb);
+
+      const text = document.createElement('span');
+      text.className = 'cal-item-text';
+      text.textContent = g.text;
+      li.appendChild(text);
+
+      if (!past) {
+        const cat = document.createElement('select');
+        cat.className = 'gm-cat';
+        cat.setAttribute('aria-label', 'Category for "' + g.text + '"');
+        G.fillCatOptions(cat, g.cat, '+ Tag');
+        Array.from(cat.options).forEach(o => {
+          const c = G.categories.find(x => x.id === o.value);
+          if (c) o.textContent = c.label;
+        });
+        cat.addEventListener('change', () => {
+          const l = G.list(k); if (!l[idx]) return;
+          if (cat.value) l[idx].cat = cat.value; else delete l[idx].cat;
+          G.save(k, l); afterChange();
+        });
+        li.appendChild(cat);
+
+        const move = document.createElement('input');
+        move.type = 'date'; move.className = 'cal-move';
+        move.value = k; move.min = today();
+        move.setAttribute('aria-label', 'Move "' + g.text + '" to another date');
+        move.addEventListener('change', () => {
+          if (move.value && move.value !== k && move.value >= today()) moveTask(k, idx, move.value, true);
+        });
+        li.appendChild(move);
+
+        const del = document.createElement('button');
+        del.type = 'button'; del.className = 'cal-del'; del.textContent = '×';
+        del.setAttribute('aria-label', 'Delete "' + g.text + '"');
+        del.addEventListener('click', () => {
+          const l = G.list(k); l.splice(idx, 1);
+          G.save(k, l); afterChange();
+        });
+        li.appendChild(del);
+      } else if (g.cat) {
+        const tag = document.createElement('span');
+        tag.className = 'gm-cat'; tag.dataset.cat = G.validCat(g.cat);
+        const c = G.categories.find(x => x.id === g.cat);
+        tag.textContent = c ? c.label : '';
+        li.appendChild(tag);
+      }
+      list.appendChild(li);
+    });
+  }
+
+  function moveTask(from, idx, to, follow) {
+    if (from === to || to < today()) return;
+    const src = G.list(from);
+    const g = src[idx];
+    if (!g) return;
+    src.splice(idx, 1);
+    const dest = G.list(to);
+    if (!dest.some(x => x.text === g.text && !x.done)) dest.push(g);
+    G.save(from, src);
+    G.save(to, dest);
+    if (follow) select(to);
+    afterChange();
+  }
+
+  function addTask() {
+    const input = $('calInput');
+    const text = input.value.trim();
+    if (!text || isPast(selected)) return;
+    const l = G.list(selected);
+    const g = { text, done: false };
+    const c = G.validCat($('calCat').value);
+    if (c) g.cat = c;
+    l.push(g);
+    G.save(selected, l);
+    input.value = '';
+    afterChange();
+  }
+
+  function select(k, focus) {
+    selected = k;
+    const d = parseKey(k);
+    if (d.getFullYear() !== view.getFullYear() || d.getMonth() !== view.getMonth()) {
+      view = new Date(d.getFullYear(), d.getMonth(), 1);
+    }
+    render();
+    if (focus) {
+      const cell = $('calGrid').querySelector('[data-date="' + k + '"]');
+      if (cell) cell.focus();
+    }
+  }
+
+  function render() { renderGrid(); renderAgenda(); }
+  function afterChange() { G.reloadLists(); render(); }
+
+  // ---- controls ----
+  G.fillCatOptions($('calCat'), '', 'No category');
+  $('calCat').addEventListener('change', () => { $('calCat').dataset.cat = $('calCat').value; });
+  $('calAddBtn').addEventListener('click', addTask);
+  $('calInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addTask(); } });
+  $('calPrev').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderGrid(); });
+  $('calNext').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderGrid(); });
+  $('calToday').addEventListener('click', () => select(today()));
+
+  // Re-draw when the to-do list or another device changes tasks.
+  window.addEventListener('goals-changed', render);
+  window.addEventListener('storage', render);
+  // Keep "today" right across the 6 AM boundary in an open tab.
+  let lastToday = today();
+  setInterval(() => {
+    if (today() !== lastToday) { if (selected === lastToday) selected = today(); lastToday = today(); render(); }
+  }, 60 * 1000);
+
+  render();
+});
 </script>
 <script>
 // =============================================================
