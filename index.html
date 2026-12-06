@@ -445,12 +445,58 @@ body::after {
   color: var(--text-tertiary); white-space: nowrap;
 }
 .pg-streak.is-hot { color: var(--lt-f2c063); }
-.pg-carried {
-  flex: none;
-  font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--text-tertiary);
-  border: 1px dashed rgba(var(--lt-rgb-255-255-255), 0.18);
-  border-radius: 999px; padding: 1px 7px;
+/* ===== Day streak banner (top of the dashboard) ===== */
+.hero-streak {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;
+  padding: 16px 20px; margin-bottom: 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(242,192,99,0.14), transparent 55%),
+    rgba(var(--lt-rgb-255-255-255), 0.04);
+  border: 1px solid rgba(242,192,99,0.18);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+}
+.hero-streak.is-cold { background: rgba(var(--lt-rgb-255-255-255), 0.04); border-color: rgba(var(--lt-rgb-255-255-255), 0.08); }
+.hs-count { display: flex; align-items: center; gap: 12px; }
+.hs-bolt { font-size: 40px; line-height: 1; filter: drop-shadow(0 0 12px rgba(242,192,99,0.55)); }
+.hero-streak.is-cold .hs-bolt { filter: grayscale(1) opacity(0.45); }
+.hs-num { font-size: 44px; font-weight: 800; letter-spacing: -0.04em; line-height: 0.9; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.hs-unit { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lt-f2c063); margin-top: 4px; }
+.hero-streak.is-cold .hs-unit { color: var(--text-tertiary); }
+.hs-mid { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hs-status { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.hs-status.is-done { color: var(--success); }
+.hs-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--text-tertiary); }
+.hs-meta b { color: var(--text-secondary); font-weight: 700; }
+.hs-mile { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-tertiary); }
+.hs-mile-track { flex: 1; max-width: 240px; height: 5px; border-radius: 999px; background: rgba(var(--lt-rgb-255-255-255), 0.08); overflow: hidden; }
+.hs-mile-fill { height: 100%; border-radius: 999px; background: var(--lt-f2c063); transition: width 0.5s; }
+.hs-week { display: flex; gap: 6px; }
+.hs-day { display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; color: var(--text-tertiary); }
+.hs-dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; line-height: 1;
+  background: rgba(var(--lt-rgb-255-255-255), 0.06);
+  border: 1.5px solid transparent;
+}
+.hs-dot.is-done { background: rgba(242,192,99,0.20); border-color: rgba(242,192,99,0.55); }
+.hs-dot.is-frozen { background: rgba(125,211,252,0.16); border-color: rgba(125,211,252,0.5); }
+.hs-dot.is-today { border-color: var(--text-tertiary); border-style: dashed; }
+.hs-dot.is-today.is-done { border-style: solid; border-color: rgba(242,192,99,0.8); }
+.hero-streak.is-celebrate .hs-bolt { animation: hs-pop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.hero-streak.is-celebrate { animation: hs-glow 1.4s ease-out; }
+@keyframes hs-pop { 0% { transform: scale(1); } 40% { transform: scale(1.45) rotate(-8deg); } 100% { transform: scale(1); } }
+@keyframes hs-glow { 0% { box-shadow: 0 0 0 0 rgba(242,192,99,0.55); } 100% { box-shadow: 0 12px 40px rgba(0,0,0,0.35), 0 0 0 18px rgba(242,192,99,0); } }
+@media (max-width: 700px) {
+  .hero-streak { grid-template-columns: auto minmax(0, 1fr); padding: 14px 16px; gap: 12px 16px; }
+  .hs-week { grid-column: 1 / -1; justify-content: space-between; }
+  .hs-num { font-size: 38px; }
+  .hs-bolt { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-streak.is-celebrate, .hero-streak.is-celebrate .hs-bolt { animation: none; }
+  .hs-mile-fill { transition: none; }
 }
 
 /* ===== Component 4: section + To Do List ===== */
@@ -815,6 +861,26 @@ body::after {
 
 
   <h1 class="dash-title">Sediqua's Dashboard</h1>
+
+  <!-- DAY STREAK: a day counts when all daily goals are done (see the Goals card) -->
+  <section class="hero-streak is-cold" id="heroStreak" aria-label="Day streak">
+    <div class="hs-count">
+      <span class="hs-bolt" aria-hidden="true">⚡</span>
+      <div>
+        <div class="hs-num" id="hsNum">0</div>
+        <div class="hs-unit" id="hsUnit">Day streak</div>
+      </div>
+    </div>
+    <div class="hs-mid">
+      <div class="hs-status" id="hsStatus" aria-live="polite">Add a daily goal below to start your streak.</div>
+      <div class="hs-meta" id="hsMeta"></div>
+      <div class="hs-mile" id="hsMile" hidden>
+        <span class="hs-mile-track"><span class="hs-mile-fill" id="hsMileFill" style="width:0%"></span></span>
+        <span id="hsMileText"></span>
+      </div>
+    </div>
+    <div class="hs-week" id="hsWeek" aria-label="Last 7 days"></div>
+  </section>
 
   <div class="ticker-row">
     <div class="goal-ticker" id="goalTicker" aria-live="polite" aria-atomic="true">
@@ -1710,77 +1776,200 @@ body::after {
     }
   };
 
-  // ---------- Goals: daily habits, weekly and monthly goals ----------
+  // ---------- Goals: recurring daily, weekly and monthly goals ----------
   // Stored under 'pgoals:' (never 'goals:', which the rollover treats as dates).
-  //   pgoals:daily          [{ id, text, cat? }]        recurring daily goals
-  //   pgoals:dlog           { 'YYYY-MM-DD': [ids] }      which daily goals were done each day
-  //   pgoals:w:YYYY-MM-DD   [{ text, done, cat?, carried? }]  week starting that Sunday
-  //   pgoals:m:YYYY-MM      [{ text, done, cat?, carried? }]  that month
-  // Days follow the to-do list's 6 AM boundary. Unfinished weekly/monthly
-  // goals carry into the next period; finished ones stay with theirs.
+  //   pgoals:daily | pgoals:weekly | pgoals:monthly   [{ id, text, cat?, created }]  recurring goals
+  //   pgoals:dlog  { 'YYYY-MM-DD': [ids] }   daily check-offs (day = to-do list's 6 AM day)
+  //   pgoals:wlog  { 'YYYY-MM-DD': [ids] }   weekly check-offs, keyed by the week's Sunday
+  //   pgoals:mlog  { 'YYYY-MM':    [ids] }   monthly check-offs
+  // Goals repopulate (unchecked) every day / week / month; streaks count
+  // consecutive periods each goal was done.
   const PG_SCOPES = ['daily', 'weekly', 'monthly'];
+  const PG_DEF = { daily: 'pgoals:daily', weekly: 'pgoals:weekly', monthly: 'pgoals:monthly' };
+  const PG_LOG = { daily: 'pgoals:dlog', weekly: 'pgoals:wlog', monthly: 'pgoals:mlog' };
   let pgScope = 'daily';
   try { const t = localStorage.getItem('pg_tab'); if (PG_SCOPES.includes(t)) pgScope = t; } catch (e) {}
   const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MON3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function parseDateKey(k) { const p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function shiftDay(k, n) { const d = parseDateKey(k); d.setDate(d.getDate() + n); return dateToKey(d); }
   function weekStartKey(dateStr) { const d = parseDateKey(dateStr); d.setDate(d.getDate() - d.getDay()); return dateToKey(d); }
-  function pgPeriodKey(scope) {
-    const t = getActiveDateString();
-    return scope === 'weekly' ? 'pgoals:w:' + weekStartKey(t) : 'pgoals:m:' + t.slice(0, 7);
+  function pgPeriod(scope, dateStr) {
+    const t = dateStr || getActiveDateString();
+    return scope === 'daily' ? t : scope === 'weekly' ? weekStartKey(t) : t.slice(0, 7);
+  }
+  function pgPrevPeriod(scope, key) {
+    if (scope === 'daily') return shiftDay(key, -1);
+    if (scope === 'weekly') return shiftDay(key, -7);
+    const [y, m] = key.split('-').map(Number);
+    const d = new Date(y, m - 2, 1);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
   }
   function pgPeriodLabel(scope) {
     const t = getActiveDateString();
     if (scope === 'daily') return 'Daily goals — ' + formatDate(t);
     if (scope === 'monthly') return 'Monthly goals — ' + MONTH_NAMES[Number(t.slice(5, 7)) - 1] + ' ' + t.slice(0, 4);
     const a = parseDateKey(weekStartKey(t)), b = new Date(a); b.setDate(b.getDate() + 6);
-    const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    return 'Weekly goals — ' + mon[a.getMonth()] + ' ' + a.getDate() + ' – ' + (a.getMonth() === b.getMonth() ? '' : mon[b.getMonth()] + ' ') + b.getDate();
+    return 'Weekly goals — ' + MON3[a.getMonth()] + ' ' + a.getDate() + ' – ' + (a.getMonth() === b.getMonth() ? '' : MON3[b.getMonth()] + ' ') + b.getDate();
   }
-  // Move unfinished goals from past weeks/months into the current one.
-  function pgRollover() {
-    [['pgoals:w:', pgPeriodKey('weekly')], ['pgoals:m:', pgPeriodKey('monthly')]].forEach(([prefix, curKey]) => {
-      const cur = getGoals(curKey);
-      const texts = new Set(cur.map(g => g.text));
-      let changed = false;
-      storeListKeys(prefix).forEach(k => {
-        if (k >= curKey) return;
-        const old = getGoals(k);
-        old.forEach(g => {
-          if (!g.done && g.text && !texts.has(g.text)) {
-            const c = carryGoal(g); c.carried = true;
-            cur.push(c); texts.add(g.text); changed = true;
+  function pgLog(scope) { const l = storeGet(PG_LOG[scope]); return l && typeof l === 'object' && !Array.isArray(l) ? l : {}; }
+  function pgDefs(scope) { return getGoals(PG_DEF[scope]); }
+  const pgNewId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+  // One-time conversion: earlier weekly/monthly goals were per-period lists
+  // ('pgoals:w:<Sunday>', 'pgoals:m:<YYYY-MM>'). Turn them into recurring goals,
+  // keep their check marks in the logs, and give daily goals a start date.
+  function pgMigrate() {
+    [['weekly', 'pgoals:w:'], ['monthly', 'pgoals:m:']].forEach(([scope, prefix]) => {
+      const keys = storeListKeys(prefix).sort();
+      if (!keys.length) return;
+      const defs = pgDefs(scope), log = pgLog(scope);
+      const byText = new Map(defs.map(d => [d.text, d]));
+      keys.forEach(k => {
+        const period = k.slice(prefix.length);
+        getGoals(k).forEach(g => {
+          if (!g || !g.text) return;
+          let d = byText.get(g.text);
+          if (!d) {
+            d = { id: pgNewId(scope[0]), text: g.text, created: scope === 'weekly' ? period : period + '-01' };
+            if (validCat(g.cat)) d.cat = g.cat;
+            defs.push(d); byText.set(g.text, d);
           }
+          if (g.done) { const ids = new Set(log[period] || []); ids.add(d.id); log[period] = Array.from(ids); }
         });
-        const kept = old.filter(g => g && g.done);
-        if (kept.length === old.length) return;
-        if (kept.length) storeSet(k, kept); else storeDelete(k);
+        storeDelete(k);
       });
-      if (changed) storeSet(curKey, cur);
+      storeSet(PG_DEF[scope], defs);
+      storeSet(PG_LOG[scope], log);
     });
-  }
-  function pgDailyLog() { const l = storeGet('pgoals:dlog'); return l && typeof l === 'object' ? l : {}; }
-  function pgStreak(id, log) {
-    const t = getActiveDateString();
-    const has = (k) => Array.isArray(log[k]) && log[k].includes(id);
-    const d = parseDateKey(t);
-    if (!has(t)) d.setDate(d.getDate() - 1);   // streak stays alive until today ends
-    let n = 0;
-    while (has(dateToKey(d))) { n++; d.setDate(d.getDate() - 1); }
-    return n;
-  }
-  function pgSetDailyDone(id, done) {
-    const log = pgDailyLog();
-    const t = getActiveDateString();
-    const ids = new Set(log[t] || []);
-    if (done) ids.add(id); else ids.delete(id);
-    log[t] = Array.from(ids);
-    // Keep about a year of history.
-    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 400);
-    const cut = dateToKey(cutoff);
-    Object.keys(log).forEach(k => { if (k < cut) delete log[k]; });
-    storeSet('pgoals:dlog', log);
+    // Daily goals made before start dates existed: use their first check-off (or today).
+    const daily = pgDefs('daily');
+    if (daily.some(d => !d.created)) {
+      const dlog = pgLog('daily');
+      const dates = Object.keys(dlog).sort();
+      daily.forEach(d => { if (!d.created) d.created = dates.find(k => (dlog[k] || []).includes(d.id)) || getActiveDateString(); });
+      storeSet(PG_DEF.daily, daily);
+    }
   }
 
+  // Consecutive periods a goal was done. Alive until the current period ends.
+  function pgGoalStreak(scope, id, log) {
+    const has = (k) => Array.isArray(log[k]) && log[k].includes(id);
+    let k = pgPeriod(scope);
+    if (!has(k)) k = pgPrevPeriod(scope, k);
+    let n = 0;
+    while (has(k)) { n++; k = pgPrevPeriod(scope, k); }
+    return n;
+  }
+  function pgSetDone(scope, id, done) {
+    const log = pgLog(scope);
+    const k = pgPeriod(scope);
+    const ids = new Set(log[k] || []);
+    if (done) ids.add(id); else ids.delete(id);
+    log[k] = Array.from(ids);
+    if (scope === 'daily') {   // keep about a year of daily history
+      const cut = shiftDay(getActiveDateString(), -400);
+      Object.keys(log).forEach(x => { if (x < cut) delete log[x]; });
+    }
+    storeSet(PG_LOG[scope], log);
+  }
+
+  // ---------- Day streak (top banner) ----------
+  // A day counts when every daily goal that existed that day was checked off.
+  // Streak freezes (like Duolingo): earn one per 7 streak days, hold up to 2;
+  // a missed day uses one automatically instead of resetting the streak.
+  // Everything is recomputed from the check-off log, so it can't drift between devices.
+  const MILESTONES = [3, 7, 14, 30, 50, 100, 180, 365];
+  function dayComplete(k, defs, log) {
+    const due = defs.filter(d => (d.created || '') <= k);
+    if (!due.length) return null;                 // nothing to do that day: neutral
+    const ids = new Set(log[k] || []);
+    return due.every(d => ids.has(d.id));
+  }
+  function computeDayStreak() {
+    const defs = pgDefs('daily'), log = pgLog('daily');
+    const today = getActiveDateString();
+    const status = {};                            // date -> 'done' | 'frozen' | 'missed'
+    let streak = 0, best = 0, freezes = 0;
+    const starts = defs.map(d => d.created).filter(Boolean).sort();
+    if (starts.length) {
+      for (let k = starts[0]; k < today; k = shiftDay(k, 1)) {
+        const c = dayComplete(k, defs, log);
+        if (c === null) continue;
+        if (c) {
+          streak++; best = Math.max(best, streak); status[k] = 'done';
+          if (streak % 7 === 0 && freezes < 2) freezes++;
+        } else if (streak > 0 && freezes > 0) {
+          freezes--; status[k] = 'frozen';
+        } else {
+          streak = 0; status[k] = 'missed';
+        }
+      }
+    }
+    const todayState = dayComplete(today, defs, log);
+    const todayDone = todayState === true;
+    if (todayDone) { status[today] = 'done'; best = Math.max(best, streak + 1); }
+    const dueToday = defs.filter(d => (d.created || '') <= today);
+    const doneToday = dueToday.filter(d => (log[today] || []).includes(d.id)).length;
+    return { streak: streak + (todayDone ? 1 : 0), best, freezes, todayDone, dueToday: dueToday.length, doneToday, status, hasGoals: defs.length > 0 };
+  }
+  let lastStreakDone = null;
+  function renderHeroStreak() {
+    const st = computeDayStreak();
+    const el = document.getElementById('heroStreak');
+    document.getElementById('hsNum').textContent = st.streak;
+    document.getElementById('hsUnit').textContent = st.streak === 1 ? 'Day streak' : 'Day streak';
+    el.classList.toggle('is-cold', st.streak === 0);
+    el.setAttribute('aria-label', st.streak + '-day streak');
+
+    const status = document.getElementById('hsStatus');
+    const left = st.dueToday - st.doneToday;
+    status.classList.toggle('is-done', st.todayDone);
+    if (!st.hasGoals) status.textContent = 'Add a daily goal below to start your streak.';
+    else if (st.todayDone) status.textContent = st.streak > 1 ? '✓ Streak extended! ' + st.streak + ' days and counting.' : '✓ Day 1 done. Come back tomorrow to build it.';
+    else if (st.streak > 0) status.textContent = 'Finish ' + left + ' more daily goal' + (left === 1 ? '' : 's') + ' to keep your ' + st.streak + '-day streak.';
+    else status.textContent = 'Finish ' + left + ' more daily goal' + (left === 1 ? '' : 's') + ' to start a streak today.';
+
+    const meta = [];
+    meta.push('Best <b>' + st.best + (st.best === 1 ? ' day' : ' days') + '</b>');
+    meta.push('🧊 <b>' + st.freezes + '</b> streak freeze' + (st.freezes === 1 ? '' : 's'));
+    if (st.dueToday) meta.push('Today <b>' + st.doneToday + '/' + st.dueToday + '</b>');
+    const metaEl = document.getElementById('hsMeta');
+    metaEl.innerHTML = meta.map(m => '<span>' + m + '</span>').join('');
+    metaEl.title = 'Earn a streak freeze every 7 days of streak (hold up to 2). If you miss a day, one is used automatically.';
+
+    const mile = document.getElementById('hsMile');
+    const next = MILESTONES.find(m => m > st.streak);
+    mile.hidden = !st.hasGoals || !next;
+    if (next) {
+      const prev = [0].concat(MILESTONES).filter(m => m <= st.streak).pop();
+      document.getElementById('hsMileFill').style.width = Math.round((st.streak - prev) / (next - prev) * 100) + '%';
+      document.getElementById('hsMileText').textContent = (next - st.streak) + ' to the ' + next + '-day milestone';
+    }
+
+    // Last 7 days, oldest first
+    const week = document.getElementById('hsWeek');
+    const today = getActiveDateString();
+    const letters = ['S','M','T','W','T','F','S'];
+    let html = '';
+    for (let i = 6; i >= 0; i--) {
+      const k = shiftDay(today, -i);
+      const s = st.status[k];
+      const isToday = i === 0;
+      const icon = s === 'done' ? '⚡' : s === 'frozen' ? '🧊' : '';
+      const label = formatDate(k) + ': ' + (s === 'done' ? 'all daily goals done' : s === 'frozen' ? 'streak freeze used' : isToday ? 'in progress' : s === 'missed' ? 'missed' : 'no goals');
+      html += '<span class="hs-day" title="' + label + '"><span class="hs-dot' + (s === 'done' ? ' is-done' : '') + (s === 'frozen' ? ' is-frozen' : '') + (isToday ? ' is-today' : '') + '" role="img" aria-label="' + label + '">' + icon + '</span>' + letters[parseDateKey(k).getDay()] + '</span>';
+    }
+    week.innerHTML = html;
+
+    // Celebrate the moment today's last daily goal is checked.
+    if (lastStreakDone === false && st.todayDone) {
+      el.classList.remove('is-celebrate'); void el.offsetWidth; el.classList.add('is-celebrate');
+    }
+    lastStreakDone = st.todayDone;
+  }
+
+  // ---------- Goals card ----------
   function renderPeriodGoals() {
     const scope = pgScope;
     document.querySelectorAll('.pg-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.scope === scope)));
@@ -1788,34 +1977,28 @@ body::after {
     const list = document.getElementById('pgList');
     const bar = document.getElementById('pgBar');
     list.innerHTML = ''; bar.innerHTML = '';
-    let items, doneOf;
-    const t = getActiveDateString();
-    const log = pgDailyLog();
-    const doneToday = new Set(log[t] || []);
-    if (scope === 'daily') {
-      items = getGoals('pgoals:daily');
-      doneOf = (g) => doneToday.has(g.id);
-    } else {
-      items = getGoals(pgPeriodKey(scope));
-      doneOf = (g) => !!g.done;
-    }
-    const key = scope === 'daily' ? 'pgoals:daily' : pgPeriodKey(scope);
-    const total = items.length, done = items.filter(doneOf).length;
+    const key = PG_DEF[scope];
+    const items = pgDefs(scope);
+    const log = pgLog(scope);
+    const doneNow = new Set(log[pgPeriod(scope)] || []);
+    const total = items.length, done = items.filter(g => doneNow.has(g.id)).length;
+    const unit = scope === 'daily' ? 'today' : scope === 'weekly' ? 'this week' : 'this month';
     document.getElementById('pgNum').textContent = done;
     document.getElementById('pgTotal').textContent = '/ ' + total;
-    document.getElementById('pgProgLabel').textContent = !total ? 'no goals yet' : done === total ? 'all done' : (scope === 'daily' ? 'done today' : 'complete');
+    document.getElementById('pgProgLabel').textContent = !total ? 'no goals yet' : done === total ? 'all done ' + unit : 'done ' + unit;
     document.getElementById('pgCard').classList.toggle('gm-all-done', total > 0 && done === total);
     const empty = document.getElementById('pgEmpty');
     empty.style.display = total ? 'none' : 'block';
-    empty.textContent = scope === 'daily'
-      ? 'No daily goals yet — add habits you want to hit every day.'
-      : scope === 'weekly' ? 'No goals for this week yet.' : 'No goals for this month yet.';
-    document.getElementById('pgInput').placeholder = scope === 'daily'
-      ? 'Add a daily goal (e.g. Read 20 pages)…'
-      : scope === 'weekly' ? 'Add a goal for this week…' : 'Add a goal for this month…';
+    empty.textContent = scope === 'daily' ? 'No daily goals yet. They repeat every day and power your ⚡ day streak.'
+      : scope === 'weekly' ? 'No weekly goals yet. They repeat every week (Sunday to Saturday).'
+      : 'No monthly goals yet. They repeat every month.';
+    document.getElementById('pgInput').placeholder = scope === 'daily' ? 'Add a daily goal (e.g. Read 20 pages)…'
+      : scope === 'weekly' ? 'Add a weekly goal (e.g. Gym 4 times)…' : 'Add a monthly goal (e.g. Read 2 books)…';
+    const suffix = scope === 'daily' ? '' : scope === 'weekly' ? ' wk' : ' mo';
+    const periodWord = scope === 'daily' ? 'day' : scope === 'weekly' ? 'week' : 'month';
 
     items.forEach((g, idx) => {
-      const isDone = doneOf(g);
+      const isDone = doneNow.has(g.id);
       const seg = document.createElement('div');
       seg.className = 'gm-bar-seg' + (isDone ? ' gm-bar-seg-done' : '');
       bar.appendChild(seg);
@@ -1825,16 +2008,7 @@ body::after {
       const cb = document.createElement('input');
       cb.type = 'checkbox'; cb.className = 'gm-check'; cb.checked = isDone;
       cb.setAttribute('aria-label', (isDone ? 'Mark not done: ' : 'Mark done: ') + g.text);
-      cb.addEventListener('change', () => {
-        if (scope === 'daily') pgSetDailyDone(g.id, cb.checked);
-        else {
-          const l = getGoals(key); if (!l[idx]) return;
-          l[idx].done = cb.checked;
-          if (cb.checked) l[idx].doneAt = Date.now(); else delete l[idx].doneAt;
-          setGoals(key, l);
-        }
-        renderPeriodGoals();
-      });
+      cb.addEventListener('change', () => { pgSetDone(scope, g.id, cb.checked); renderPeriodGoals(); });
       li.appendChild(cb);
 
       const text = document.createElement('span');
@@ -1843,21 +2017,14 @@ body::after {
       li.appendChild(text);
       makeInlineEdit(text, null, idx, key, renderPeriodGoals);
 
-      if (scope === 'daily') {
-        const n = pgStreak(g.id, log);
-        if (n > 0) {
-          const st = document.createElement('span');
-          st.className = 'pg-streak' + (n >= 3 ? ' is-hot' : '');
-          st.textContent = '🔥 ' + n;
-          st.title = n + '-day streak';
-          st.setAttribute('aria-label', n + '-day streak');
-          li.appendChild(st);
-        }
-      } else if (g.carried && !isDone) {
-        const c = document.createElement('span');
-        c.className = 'pg-carried';
-        c.textContent = 'carried over';
-        li.appendChild(c);
+      const n = pgGoalStreak(scope, g.id, log);
+      if (n > 0) {
+        const st = document.createElement('span');
+        st.className = 'pg-streak' + (n >= 3 ? ' is-hot' : '');
+        st.textContent = '🔥 ' + n + suffix;
+        st.title = n + '-' + periodWord + ' streak';
+        st.setAttribute('aria-label', n + '-' + periodWord + ' streak');
+        li.appendChild(st);
       }
 
       const cat = document.createElement('select');
@@ -1876,12 +2043,14 @@ body::after {
       del.type = 'button'; del.className = 'goal-delete'; del.textContent = '×';
       del.setAttribute('aria-label', 'Delete goal "' + g.text + '"');
       del.addEventListener('click', () => {
+        if (!confirm('Delete "' + g.text + '"? Its streak history goes with it.')) return;
         const l = getGoals(key); l.splice(idx, 1); setGoals(key, l);
         renderPeriodGoals();
       });
       li.appendChild(del);
       list.appendChild(li);
     });
+    renderHeroStreak();
   }
 
   function addPeriodGoal() {
@@ -1889,18 +2058,12 @@ body::after {
     const text = input.value.trim();
     if (!text) return;
     const cat = validCat(document.getElementById('pgCat').value);
-    if (pgScope === 'daily') {
-      const l = getGoals('pgoals:daily');
-      const g = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text };
-      if (cat) g.cat = cat;
-      l.push(g); setGoals('pgoals:daily', l);
-    } else {
-      const key = pgPeriodKey(pgScope);
-      const l = getGoals(key);
-      const g = { text, done: false };
-      if (cat) g.cat = cat;
-      l.push(g); setGoals(key, l);
-    }
+    const l = pgDefs(pgScope);
+    const g = { id: pgNewId(pgScope[0]), text, created: pgScope === 'monthly' ? pgPeriod('monthly') + '-01' : pgPeriod(pgScope) };
+    // A daily goal added today is due from today.
+    if (pgScope === 'daily') g.created = getActiveDateString();
+    if (cat) g.cat = cat;
+    l.push(g); setGoals(PG_DEF[pgScope], l);
     input.value = '';
     renderPeriodGoals();
   }
@@ -1926,7 +2089,7 @@ body::after {
     activeDate = getActiveDateString();
     processStreak();
     rollover();
-    pgRollover();
+    pgMigrate();
     renderPeriodGoals();
     loadToday();
     loadTomorrow();
