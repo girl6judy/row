@@ -32,6 +32,7 @@
   --cat-business: #F2C063;
   --cat-property: #B794F4;
   --cat-none: #8A877F;
+  --gcal: #8AB4F8;                    /* Google Calendar events */
   --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --hour: 52px;                       /* height of one hour in week/day view */
@@ -54,6 +55,7 @@
     --cat-business: #A85B07;
     --cat-property: #7C3AED;
     --cat-none: #86827A;
+    --gcal: #1A73E8;
     color-scheme: light;
   }
 }
@@ -346,6 +348,41 @@ button, input, select { font-family: inherit; }
   font-family: var(--font-mono); font-size: 10.5px; padding: 0 4px; border-radius: 4px;
   border: 1px solid rgba(var(--ink), 0.15); background: rgba(var(--ink), 0.05);
 }
+/* ---------- Google Calendar ---------- */
+.gcal-btn { display: inline-flex; align-items: center; gap: 6px; }
+.gcal-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--ink), 0.25); }
+.gcal-btn.is-on .gcal-dot { background: var(--gcal); box-shadow: 0 0 6px var(--gcal); }
+.gcal-btn.is-error .gcal-dot { background: var(--danger); }
+.chip.gchip { --c: var(--gcal); background: color-mix(in srgb, var(--gcal) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gcal) 35%, transparent); cursor: default; }
+.ev.gev {
+  --c: var(--gcal);
+  background: color-mix(in srgb, var(--gcal) 16%, var(--solid));
+  border: 1px dashed color-mix(in srgb, var(--gcal) 55%, transparent);
+  border-left: 3px solid var(--gcal);
+  cursor: default;
+}
+.gside { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(var(--ink), 0.07); }
+.gside-title { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); }
+.gside-title::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--gcal); }
+.gside-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gside-item { padding: 8px 10px; border-radius: 10px; border-left: 3px solid var(--gcal); background: color-mix(in srgb, var(--gcal) 9%, transparent); font-size: 13px; color: var(--text-1); }
+.gside-item small { display: block; margin-top: 2px; font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+.gadd { text-decoration: none; display: inline-flex; align-items: center; line-height: 26px; color: var(--gcal); font-weight: 700; }
+.gadd:hover { background: color-mix(in srgb, var(--gcal) 12%, transparent); }
+.modal-bg { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,0.55); }
+.modal { width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: 18px; padding: 20px; background: var(--solid); border: 1px solid rgba(var(--ink), 0.10); box-shadow: 0 24px 60px rgba(0,0,0,0.5); color: var(--text-2); font-size: 13.5px; line-height: 1.5; }
+.modal h2 { margin: 0 0 6px; font-size: 19px; color: var(--text-1); }
+.modal ol { margin: 8px 0 14px; padding-left: 20px; }
+.modal li { margin: 3px 0; }
+.modal .url { width: 100%; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(var(--ink), 0.14); background: rgba(var(--ink), 0.04); color: var(--text-1); font-size: 13px; }
+.modal .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.modal .grow { flex: 1; }
+.gstatus { margin-top: 10px; font-size: 12.5px; color: var(--text-3); min-height: 18px; }
+.gstatus.is-error { color: var(--danger); }
+.gstatus.is-ok { color: var(--success); }
+.gnote { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(var(--ink), 0.04); font-size: 12px; color: var(--text-3); }
+.check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--text-1); }
+
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -389,6 +426,7 @@ button, input, select { font-family: inherit; }
       <button type="button" role="tab" data-view="month" aria-selected="false">Month</button>
     </div>
     <div class="tb-nav">
+      <button type="button" class="btn gcal-btn" id="gcalBtn" aria-haspopup="dialog" title="Link Google Calendar"><span class="gcal-dot" aria-hidden="true"></span>Google</button>
       <button type="button" class="btn" id="navPrev" aria-label="Previous">‹</button>
       <button type="button" class="btn" id="navToday">Today</button>
       <button type="button" class="btn" id="navNext" aria-label="Next">›</button>
@@ -412,6 +450,10 @@ button, input, select { font-family: inherit; }
         <select class="field cat" id="addCat" data-cat="" aria-label="Category"></select>
         <button type="submit" class="btn btn-primary">+ Add</button>
       </form>
+      <div class="gside" id="gSide" hidden>
+        <div class="gside-title">Google Calendar</div>
+        <ul class="gside-list" id="gSideList"></ul>
+      </div>
       <div class="side-note" id="sideNote" hidden>Past day: it's read-only. Unfinished tasks move to today on the home page.</div>
       <div class="side-hint">
         Click a time slot to add a task there. Drag tasks to move them, or drag a task's bottom edge to change how long it takes. Drop on <em>all-day</em> to clear the time.
@@ -419,6 +461,30 @@ button, input, select { font-family: inherit; }
       </div>
       <div class="sr-only" id="liveMsg" role="status" aria-live="polite"></div>
     </aside>
+  </div>
+</div>
+
+<!-- Link Google Calendar -->
+<div class="modal-bg" id="gcalModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="gcalTitle">
+    <h2 id="gcalTitle">Google Calendar</h2>
+    <div>Show your Google Calendar events here (read-only). To send a task to Google, use <b>Add to Google</b> on the task.</div>
+    <ol>
+      <li>On a computer, open Google Calendar → <b>Settings</b> (gear icon).</li>
+      <li>Under <b>Settings for my calendars</b>, pick your calendar → <b>Integrate calendar</b>.</li>
+      <li>Copy <b>Secret address in iCal format</b> and paste it below.</li>
+    </ol>
+    <input class="url" id="gcalUrl" type="url" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" aria-label="Google Calendar secret iCal address" autocomplete="off" spellcheck="false">
+    <div class="row-btns">
+      <button type="button" class="btn btn-primary" id="gcalConnect">Connect</button>
+      <button type="button" class="btn" id="gcalRefresh">Refresh now</button>
+      <span class="grow"></span>
+      <button type="button" class="btn" id="gcalDisconnect">Disconnect</button>
+      <button type="button" class="btn" id="gcalClose">Close</button>
+    </div>
+    <label class="check-row"><input type="checkbox" id="gcalShow"> Show Google events on this calendar</label>
+    <div class="gstatus" id="gcalStatus" role="status" aria-live="polite"></div>
+    <div class="gnote">That secret address lets anyone who has it read your calendar, so it's saved only on this device (not synced). Paste it once on each device. If it ever leaks, use <b>Reset</b> next to it in Google Calendar settings.</div>
   </div>
 </div>
 
@@ -489,6 +555,256 @@ button, input, select { font-family: inherit; }
       if (ta || tb) return ta ? -1 : 1;
       return a.idx - b.idx;
     });
+  }
+
+  // ===========================================================
+  // GOOGLE CALENDAR (read-only, via the private iCal feed)
+  // ===========================================================
+  const GCAL_KEY = 'gcal_ics_url';          // per device only (never synced: it's a secret link)
+  const GCAL_SHOW = 'gcal_show';
+  const GOOGLE_ICAL = /^https:\/\/calendar\.google\.com\/calendar\/ical\/[^/\s?#]+\/(private-[A-Za-z0-9]+|public)\/basic\.ics$/;
+  const gcal = { url: '', show: true, index: {}, count: 0, fetchedAt: 0, error: '', loading: false };
+  try { gcal.url = localStorage.getItem(GCAL_KEY) || ''; gcal.show = localStorage.getItem(GCAL_SHOW) !== '0'; } catch (e) {}
+
+  const unesc = (v) => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1');
+  const tzFormatters = {};
+  // Minutes a time zone is ahead of UTC at a given instant.
+  function tzOffset(ts, tz) {
+    let f = tzFormatters[tz];
+    if (!f) f = tzFormatters[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const p = {}; f.formatToParts(new Date(ts)).forEach(x => { p[x.type] = x.value; });
+    return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - ts) / 60000;
+  }
+  function zonedToDate(y, mo, d, h, mi, s, tz) {
+    try {
+      const guess = Date.UTC(y, mo - 1, d, h, mi, s);
+      let t = guess - tzOffset(guess, tz) * 60000;
+      t = guess - tzOffset(t, tz) * 60000;          // settle DST edges
+      return new Date(t);
+    } catch (e) { return new Date(y, mo - 1, d, h, mi, s); }   // unknown zone: treat as local
+  }
+  function parseIcsDate(v, params) {
+    if (!v) return null;
+    let m = /^(\d{4})(\d{2})(\d{2})$/.exec(v);
+    if (m || (params && params.VALUE === 'DATE')) {
+      m = m || /^(\d{4})(\d{2})(\d{2})/.exec(v);
+      return m ? { date: new Date(+m[1], +m[2] - 1, +m[3]), allDay: true } : null;
+    }
+    m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/.exec(v);
+    if (!m) return null;
+    const a = m.slice(1, 7).map(Number);
+    if (m[7]) return { date: new Date(Date.UTC(a[0], a[1] - 1, a[2], a[3], a[4], a[5])), allDay: false };
+    if (params && params.TZID) return { date: zonedToDate(a[0], a[1], a[2], a[3], a[4], a[5], params.TZID), allDay: false };
+    return { date: new Date(a[0], a[1] - 1, a[2], a[3], a[4], a[5]), allDay: false };
+  }
+  function parseIsoDuration(v) {
+    const m = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(v || '');
+    if (!m) return 0;
+    return ((+m[2] || 0) * 7 * 86400 + (+m[3] || 0) * 86400 + (+m[4] || 0) * 3600 + (+m[5] || 0) * 60 + (+m[6] || 0)) * 1000;
+  }
+  const WD = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+  function parseRRule(v) {
+    const r = {};
+    v.split(';').forEach(kv => { const [k, val] = kv.split('='); if (k && val != null) r[k.toUpperCase()] = val; });
+    const out = { freq: r.FREQ, interval: Math.max(1, +r.INTERVAL || 1), count: r.COUNT ? +r.COUNT : 0 };
+    if (r.UNTIL) {
+      const u = parseIcsDate(r.UNTIL, {});
+      if (u) out.until = u.allDay ? new Date(u.date.getFullYear(), u.date.getMonth(), u.date.getDate(), 23, 59, 59) : u.date;
+    }
+    if (r.BYDAY) out.byday = r.BYDAY.split(',').map(x => { const m = /^([+-]?\d+)?([A-Z]{2})$/.exec(x.trim()); return m && WD[m[2]] != null ? { n: m[1] ? +m[1] : 0, wd: WD[m[2]] } : null; }).filter(Boolean);
+    if (r.BYMONTHDAY) out.bymonthday = r.BYMONTHDAY.split(',').map(Number).filter(n => n);
+    return out;
+  }
+  function parseICS(text) {
+    const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+    const events = [];
+    let cur = null;
+    for (const line of lines) {
+      if (line === 'BEGIN:VEVENT') { cur = { exdates: [] }; continue; }
+      if (line === 'END:VEVENT') { if (cur && cur.start) events.push(cur); cur = null; continue; }
+      if (!cur) continue;
+      const m = /^([A-Za-z0-9-]+)((?:;[^:]*)?):(.*)$/.exec(line);
+      if (!m) continue;
+      const name = m[1].toUpperCase(), val = m[3], params = {};
+      m[2].split(';').slice(1).forEach(p => { const i = p.indexOf('='); if (i > 0) params[p.slice(0, i).toUpperCase()] = p.slice(i + 1).replace(/^"|"$/g, ''); });
+      if (name === 'UID') cur.uid = val;
+      else if (name === 'SUMMARY') cur.title = unesc(val);
+      else if (name === 'LOCATION') cur.location = unesc(val);
+      else if (name === 'STATUS') cur.status = val.toUpperCase();
+      else if (name === 'DTSTART') cur.start = parseIcsDate(val, params);
+      else if (name === 'DTEND') cur.end = parseIcsDate(val, params);
+      else if (name === 'DURATION') cur.duration = parseIsoDuration(val);
+      else if (name === 'RRULE') cur.rrule = parseRRule(val);
+      else if (name === 'EXDATE') val.split(',').forEach(v => { const d = parseIcsDate(v, params); if (d) cur.exdates.push(d.date.getTime()); });
+      else if (name === 'RECURRENCE-ID') cur.recurrenceId = parseIcsDate(val, params);
+    }
+    return events;
+  }
+  // Occurrence start times for a repeating event within [from, to].
+  function rruleDates(start, rule, from, to) {
+    const out = [];
+    if (!rule.freq) return [start];
+    const H = start.getHours(), Mi = start.getMinutes(), S = start.getSeconds();
+    const mk = (y, m, d) => new Date(y, m, d, H, Mi, S);
+    let n = 0, guard = 0;
+    const take = (dt) => {                       // returns false when we should stop
+      if (dt < start) return true;
+      if (rule.until && dt > rule.until) return false;
+      if (rule.count && n >= rule.count) return false;
+      n++;
+      if (dt > to) return false;
+      if (dt >= from) out.push(dt);
+      return true;
+    };
+    const Y = start.getFullYear(), M = start.getMonth(), D = start.getDate();
+    outer:
+    for (let i = 0; guard < 6000; i++) {
+      guard++;
+      if (rule.freq === 'DAILY') {
+        if (!take(mk(Y, M, D + i * rule.interval))) break;
+      } else if (rule.freq === 'WEEKLY') {
+        const days = (rule.byday && rule.byday.length ? rule.byday.map(b => b.wd) : [start.getDay()])
+          .map(wd => (wd + 6) % 7).sort((a, b) => a - b);          // Monday-first weeks (RFC default)
+        const monday = D - ((start.getDay() + 6) % 7);
+        for (const off of days) { if (!take(mk(Y, M, monday + i * 7 * rule.interval + off))) break outer; }
+      } else if (rule.freq === 'MONTHLY') {
+        const base = new Date(Y, M + i * rule.interval, 1);
+        const y = base.getFullYear(), m = base.getMonth(), dim = new Date(y, m + 1, 0).getDate();
+        let days = [];
+        if (rule.byday && rule.byday.length) {
+          rule.byday.forEach(b => {
+            const all = [];
+            for (let d = 1; d <= dim; d++) if (new Date(y, m, d).getDay() === b.wd) all.push(d);
+            if (!b.n) days.push(...all); else { const d = b.n > 0 ? all[b.n - 1] : all[all.length + b.n]; if (d) days.push(d); }
+          });
+        } else if (rule.bymonthday) {
+          days = rule.bymonthday.map(d => d > 0 ? d : dim + 1 + d).filter(d => d >= 1 && d <= dim);
+        } else if (D <= dim) days = [D];
+        for (const d of days.sort((a, b) => a - b)) { if (!take(mk(y, m, d))) break outer; }
+        if (base > to) break;
+      } else if (rule.freq === 'YEARLY') {
+        const y = Y + i * rule.interval;
+        if (new Date(y, M, D).getMonth() === M && !take(mk(y, M, D))) break;
+        if (y > to.getFullYear()) break;
+      } else break;
+    }
+    return out;
+  }
+  // Expand events into occurrences and index them by day for fast drawing.
+  function buildGoogleIndex(events) {
+    const now = new Date();
+    const from = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+    const to = new Date(now.getFullYear() + 1, now.getMonth() + 1, 1);
+    const overridden = new Set();
+    events.forEach(e => { if (e.recurrenceId && e.uid) overridden.add(e.uid + '|' + e.recurrenceId.date.getTime()); });
+    const occ = [];
+    events.forEach(e => {
+      if (e.status === 'CANCELLED') return;
+      const s = e.start.date, allDay = e.start.allDay;
+      const len = e.end ? Math.max(0, e.end.date - s) : (e.duration || (allDay ? 86400000 : 0));
+      const starts = (e.rrule && !e.recurrenceId) ? rruleDates(s, e.rrule, new Date(from - len), to) : [s];
+      starts.forEach(st => {
+        if (e.exdates.includes(st.getTime())) return;
+        if (!e.recurrenceId && e.uid && overridden.has(e.uid + '|' + st.getTime())) return;
+        const en = new Date(st.getTime() + len);
+        if (en < from || st > to) return;
+        occ.push({ title: e.title || '(No title)', location: e.location || '', start: st, end: en, allDay });
+      });
+    });
+    const index = {};
+    const add = (k, item) => { (index[k] = index[k] || []).push(item); };
+    occ.forEach(o => {
+      if (o.allDay) {
+        const d = new Date(o.start);
+        let guard = 0;
+        do { add(keyOf(d), { title: o.title, location: o.location, allDay: true }); d.setDate(d.getDate() + 1); guard++; }
+        while (d < o.end && guard < 400);
+        return;
+      }
+      if (o.end <= o.start) { add(keyOf(o.start), { title: o.title, location: o.location, allDay: false, startMin: o.start.getHours() * 60 + o.start.getMinutes(), endMin: Math.min(1440, o.start.getHours() * 60 + o.start.getMinutes() + 30) }); return; }
+      let st = new Date(o.start), guard = 0;
+      while (st < o.end && guard < 60) {
+        const dayEnd = new Date(st.getFullYear(), st.getMonth(), st.getDate() + 1);
+        const segEnd = o.end < dayEnd ? o.end : dayEnd;
+        add(keyOf(st), { title: o.title, location: o.location, allDay: false,
+          startMin: st.getHours() * 60 + st.getMinutes(),
+          endMin: segEnd >= dayEnd ? 1440 : segEnd.getHours() * 60 + segEnd.getMinutes() });
+        st = dayEnd; guard++;
+      }
+    });
+    Object.values(index).forEach(list => list.sort((a, b) => (b.allDay - a.allDay) || (a.startMin || 0) - (b.startMin || 0)));
+    return { index, count: occ.length };
+  }
+  // Google events for a day, minus ones that match a task already on the dashboard
+  // (e.g. a task you sent with "Add to Google").
+  function googleFor(k) {
+    if (!gcal.show || !gcal.url) return [];
+    const list = gcal.index[k] || [];
+    if (!list.length) return list;
+    const tasks = getTasks(k);
+    const norm = (t) => String(t || '').trim().toLowerCase();
+    return list.filter(ev => !tasks.some(t => norm(t.text) === norm(ev.title) &&
+      (ev.allDay ? !validTime(t.time) : (validTime(t.time) && minutesOf(t.time) === ev.startMin))));
+  }
+  function gcalRange(ev) {
+    if (ev.allDay) return 'All day';
+    const a = timeOfMinutes(ev.startMin), b = ev.endMin >= 1440 ? '23:59' : timeOfMinutes(ev.endMin);
+    return fmtTime(a) + ' – ' + fmtTime(b);
+  }
+  async function fetchGoogle(manual) {
+    if (!gcal.url || gcal.loading) return;
+    gcal.loading = true; gcal.error = '';
+    updateGcalUi(manual ? 'Refreshing…' : '');
+    try {
+      const res = await fetch('/api/ical', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: gcal.url }) });
+      const type = res.headers.get('content-type') || '';
+      if (!res.ok || type.indexOf('text/calendar') === -1) {
+        let msg = 'Could not load Google Calendar.';
+        try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) {
+          if (location.protocol === 'file:') msg = 'Google Calendar works on your live (Vercel) site, not from a local file.';
+        }
+        throw new Error(msg);
+      }
+      const built = buildGoogleIndex(parseICS(await res.text()));
+      gcal.index = built.index; gcal.count = built.count; gcal.fetchedAt = Date.now();
+    } catch (e) {
+      gcal.error = (e && e.message) || 'Could not load Google Calendar.';
+    } finally {
+      gcal.loading = false;
+      updateGcalUi();
+      render();
+    }
+  }
+  function updateGcalUi(msg) {
+    const btn = $('gcalBtn');
+    btn.classList.toggle('is-on', !!gcal.url && !gcal.error && gcal.fetchedAt > 0);
+    btn.classList.toggle('is-error', !!gcal.error);
+    btn.title = gcal.url ? (gcal.error ? 'Google Calendar: ' + gcal.error : 'Google Calendar linked') : 'Link Google Calendar';
+    const st = $('gcalStatus');
+    st.classList.toggle('is-error', !!gcal.error);
+    st.classList.toggle('is-ok', !gcal.error && gcal.fetchedAt > 0);
+    if (msg) st.textContent = msg;
+    else if (!gcal.url) st.textContent = 'Not linked.';
+    else if (gcal.error) st.textContent = gcal.error;
+    else if (gcal.fetchedAt) st.textContent = 'Linked · ' + gcal.count + ' events loaded · refreshed ' + fmtTime(timeOfMinutes(new Date(gcal.fetchedAt).getHours() * 60 + new Date(gcal.fetchedAt).getMinutes()));
+    else st.textContent = 'Linked. Loading…';
+    $('gcalDisconnect').hidden = !gcal.url;
+    $('gcalRefresh').hidden = !gcal.url;
+    $('gcalShow').checked = gcal.show;
+  }
+  // Prefilled "create event" link for Google Calendar.
+  function googleAddUrl(k, g) {
+    const p = new URLSearchParams({ action: 'TEMPLATE', text: g.text, details: 'From my dashboard' });
+    const ymd = k.replace(/-/g, '');
+    if (validTime(g.time)) {
+      const st = minutesOf(g.time), en = Math.min(24 * 60 - 1, st + durOf(g));
+      const hm = (m) => pad(Math.floor(m / 60)) + pad(m % 60) + '00';
+      p.set('dates', ymd + 'T' + hm(st) + '/' + ymd + 'T' + hm(en));
+      try { p.set('ctz', Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) {}
+    } else {
+      p.set('dates', ymd + '/' + addDays(k, 1).replace(/-/g, ''));
+    }
+    return 'https://calendar.google.com/calendar/render?' + p.toString();
   }
 
   // ---------- state (view + selected date remembered on this device) ----------
@@ -588,6 +904,7 @@ button, input, select { font-family: inherit; }
       const chips = document.createElement('div');
       chips.className = 'm-chips';
       sorted(tasks).forEach(({ g, idx }) => chips.appendChild(makeChip(k, idx, g)));
+      googleFor(k).forEach(ev => chips.appendChild(makeGChip(ev)));
       cell.appendChild(chips);
       cell.addEventListener('click', (e) => { if (e.target.classList.contains('m-more')) return; select(k); });
       cell.addEventListener('dblclick', () => { selected = k; setView('day'); });
@@ -596,6 +913,17 @@ button, input, select { font-family: inherit; }
     }
     root.appendChild(grid);
     requestAnimationFrame(() => fitMonthChips(grid));
+  }
+  function makeGChip(ev) {
+    const c = document.createElement('div');
+    c.className = 'chip gchip';
+    if (!ev.allDay) {
+      const t = document.createElement('span'); t.className = 'chip-time'; t.textContent = fmtTime(timeOfMinutes(ev.startMin), true);
+      c.appendChild(t);
+    }
+    c.appendChild(document.createTextNode(ev.title));
+    c.title = 'Google Calendar · ' + gcalRange(ev) + ' · ' + ev.title + (ev.location ? ' · ' + ev.location : '');
+    return c;
   }
   function makeChip(d, idx, g) {
     const c = document.createElement('div');
@@ -676,6 +1004,7 @@ button, input, select { font-family: inherit; }
     days.forEach(k => {
       const cell = document.createElement('div');
       cell.className = 'tg-allday-cell';
+      googleFor(k).filter(ev => ev.allDay).forEach(ev => cell.appendChild(makeGChip(ev)));
       sorted(getTasks(k)).filter(({ g }) => !validTime(g.time)).forEach(({ g, idx }) => {
         const c = makeChip(k, idx, g);
         c.addEventListener('click', () => select(k, g.text));
@@ -709,7 +1038,22 @@ button, input, select { font-family: inherit; }
       const d = parseKey(k);
       col.className = 'tg-col' + (d.getDay() % 6 === 0 ? ' is-weekend' : '') + (k === today ? ' is-today' : '');
       col.dataset.date = k;
-      layoutEvents(getTasks(k)).forEach(({ g, idx, top, height, lane, lanes }) => {
+      layoutEvents(getTasks(k), googleFor(k).filter(x => !x.allDay)).forEach(({ g, idx, top, height, lane, lanes, gev }) => {
+        if (gev) {                                   // Google event: read-only block
+          const b = document.createElement('div');
+          b.className = 'ev gev' + (height < 34 ? ' is-short' : '');
+          b.style.top = (top + 1) + 'px';
+          b.style.height = (height - 2) + 'px';
+          b.style.left = 'calc(' + (lane / lanes * 100) + '% + 2px)';
+          b.style.width = 'calc(' + (100 / lanes) + '% - 4px)';
+          b.innerHTML = '<span class="ev-time"></span><span class="ev-text"></span>';
+          b.querySelector('.ev-time').textContent = height >= 34 ? gcalRange(gev) : fmtTime(timeOfMinutes(gev.startMin));
+          b.querySelector('.ev-text').textContent = gev.title;
+          b.title = 'Google Calendar · ' + gcalRange(gev) + ' · ' + gev.title + (gev.location ? ' · ' + gev.location : '');
+          b.addEventListener('click', (e) => { e.stopPropagation(); select(k); });
+          col.appendChild(b);
+          return;
+        }
         const ev = document.createElement('div');
         ev.className = 'ev' + (g.done ? ' is-done' : '') + (height < 34 ? ' is-short' : '');
         ev.dataset.cat = validCat(g.cat);
@@ -810,10 +1154,11 @@ button, input, select { font-family: inherit; }
     return Math.min(24 * 60 - SLOT, Math.max(0, mins));
   }
   // Side-by-side lanes for tasks that overlap (each drawn 30 minutes long).
-  function layoutEvents(tasks) {
+  function layoutEvents(tasks, gevents) {
     const H = hourPx();
     const evs = tasks.map((g, idx) => ({ g, idx })).filter(({ g }) => validTime(g.time))
       .map(e => ({ ...e, start: minutesOf(e.g.time), end: Math.min(24 * 60, minutesOf(e.g.time) + durOf(e.g)) }))
+      .concat((gevents || []).map((gev, i) => ({ gev, idx: 10000 + i, start: gev.startMin, end: Math.max(gev.startMin + 15, gev.endMin) })))
       .sort((a, b) => a.start - b.start || a.idx - b.idx);
     const out = [];
     let cluster = [], clusterEnd = -1;
@@ -948,12 +1293,31 @@ button, input, select { font-family: inherit; }
         dur.setAttribute('aria-label', 'How long "' + g.text + '" takes');
         fillDurs(dur, validDur(g.dur));
         dur.addEventListener('change', () => updateTask(k, idx, t => { const v = validDur(parseInt(dur.value, 10)); if (v) t.dur = v; else delete t.dur; }));
-        tools.append(time, dur, cat, move);
+        const gadd = document.createElement('a');
+        gadd.className = 'field gadd';
+        gadd.href = googleAddUrl(k, g);
+        gadd.target = '_blank'; gadd.rel = 'noopener';
+        gadd.textContent = 'Add to Google';
+        gadd.setAttribute('aria-label', 'Add "' + g.text + '" to Google Calendar (opens Google Calendar)');
+        tools.append(time, dur, cat, move, gadd);
       }
       if (tools.childNodes.length) li.appendChild(tools);
       list.appendChild(li);
     });
     flashKey = null;
+
+    // Google Calendar events for this day (read-only)
+    const gl = googleFor(k);
+    $('gSide').hidden = !gl.length;
+    $('gSideList').innerHTML = gl.map(ev => '<li class="gside-item"></li>').join('');
+    Array.from($('gSideList').children).forEach((li, i) => {
+      const ev = gl[i];
+      li.textContent = ev.title;
+      const sm = document.createElement('small');
+      sm.textContent = gcalRange(ev) + (ev.location ? ' · ' + ev.location : '');
+      li.appendChild(sm);
+    });
+    if (gl.length && !tasks.length) $('sideEmpty').hidden = true;
   }
   function focusAdd(time) {
     $('addTime').value = time || '';
@@ -1048,6 +1412,51 @@ button, input, select { font-family: inherit; }
   // Changes from another tab or device.
   window.addEventListener('storage', (e) => { if (!e.key || e.key.indexOf('goals:') === 0) render(); });
   window.__calRender = render;
+
+  // ---------- Google Calendar dialog ----------
+  const gModal = $('gcalModal');
+  let gLastFocus = null;
+  function openGcal() {
+    gLastFocus = document.activeElement;
+    $('gcalUrl').value = gcal.url;
+    updateGcalUi();
+    gModal.hidden = false;
+    $('gcalUrl').focus();
+  }
+  function closeGcal() { gModal.hidden = true; if (gLastFocus && gLastFocus.focus) gLastFocus.focus(); }
+  $('gcalBtn').addEventListener('click', openGcal);
+  $('gcalClose').addEventListener('click', closeGcal);
+  gModal.addEventListener('click', (e) => { if (e.target === gModal) closeGcal(); });
+  gModal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeGcal(); } });
+  $('gcalConnect').addEventListener('click', () => {
+    const url = $('gcalUrl').value.trim();
+    if (!GOOGLE_ICAL.test(url)) {
+      gcal.error = '';
+      $('gcalStatus').classList.add('is-error');
+      $('gcalStatus').textContent = 'That doesn\'t look like a Google Calendar iCal address. It should start with https://calendar.google.com/calendar/ical/ and end with /basic.ics.';
+      return;
+    }
+    gcal.url = url; gcal.fetchedAt = 0;
+    try { localStorage.setItem(GCAL_KEY, url); } catch (e) {}
+    fetchGoogle(true);
+  });
+  $('gcalRefresh').addEventListener('click', () => fetchGoogle(true));
+  $('gcalDisconnect').addEventListener('click', () => {
+    gcal.url = ''; gcal.index = {}; gcal.count = 0; gcal.fetchedAt = 0; gcal.error = '';
+    try { localStorage.removeItem(GCAL_KEY); } catch (e) {}
+    $('gcalUrl').value = '';
+    updateGcalUi(); render();
+  });
+  $('gcalShow').addEventListener('change', () => {
+    gcal.show = $('gcalShow').checked;
+    try { localStorage.setItem(GCAL_SHOW, gcal.show ? '1' : '0'); } catch (e) {}
+    render();
+  });
+  updateGcalUi();
+  if (gcal.url) fetchGoogle(false);
+  // Refresh every 5 minutes, and when you come back to the tab after 2+ minutes.
+  setInterval(() => { if (gcal.url && !document.hidden) fetchGoogle(false); }, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && gcal.url && Date.now() - gcal.fetchedAt > 2 * 60 * 1000) fetchGoogle(false); });
 
   render();
 })();
