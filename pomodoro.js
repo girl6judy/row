@@ -31,10 +31,9 @@
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-  // Same 6 AM rollover as the goals' "Today".
+  // Today's session count resets at midnight, like the goals' "Today".
   function activeDate() {
     const d = new Date();
-    if (d.getHours() < 6) d.setDate(d.getDate() - 1);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 

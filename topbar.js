@@ -252,7 +252,15 @@ body.topbar-modal-open {
     document.body.insertBefore(wrap.firstChild, document.body.firstChild);
   }
 
-  // -------- Active-date helpers (match the goals page 6 AM rollover) --------
+  // -------- Date helpers --------
+  // Goals/to-do day starts at midnight (same as the home page and calendar).
+  function goalsDateKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+  // The supplement stack (Health page) still resets at 6 AM.
   function activeDateKey() {
     const now = new Date();
     const d = new Date(now);
@@ -270,7 +278,7 @@ body.topbar-modal-open {
 
   // -------- Read progress from localStorage --------
   function getGoalsProgress() {
-    const key = 'goals:' + activeDateKey();
+    const key = 'goals:' + goalsDateKey();
     let goals = [];
     try { goals = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {}
     const total = Array.isArray(goals) ? goals.length : 0;

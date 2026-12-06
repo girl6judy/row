@@ -461,8 +461,8 @@ button, input, select { font-family: inherit; }
   const parseKey = (k) => { const p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
   const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
   const realToday = () => keyOf(new Date());
-  // The to-do list's day starts at 6 AM; earlier days are read-only here.
-  function activeDate() { const d = new Date(); if (d.getHours() < 6) d.setDate(d.getDate() - 1); return keyOf(d); }
+  // Days start at midnight (same as the home page's to-do list); earlier days are read-only.
+  function activeDate() { return keyOf(new Date()); }
   const isPast = (k) => k < activeDate();
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const MON3 = MONTHS.map(m => m.slice(0, 3));
@@ -493,7 +493,7 @@ button, input, select { font-family: inherit; }
 
   // ---------- state (view + selected date remembered on this device) ----------
   let view = 'week';
-  // Like iCal, the calendar follows the clock (the to-do list's 6 AM day only affects what's editable).
+  // Like iCal, the calendar follows the clock.
   let selected = realToday();
   try {
     const saved = JSON.parse(localStorage.getItem('cal_view_state') || 'null');

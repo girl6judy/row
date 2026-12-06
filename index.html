@@ -1061,7 +1061,7 @@ body::after {
       <div class="gm-header">
         <div class="gm-header-left">
           <div class="gm-eyebrow" id="tomorrowLabel">Plan tomorrow —</div>
-          <div class="gm-tomorrow-sub">Write tonight, locked until 6 AM.</div>
+          <div class="gm-tomorrow-sub">Plan ahead. These become Today at midnight.</div>
         </div>
         <div class="gm-tomorrow-count" id="gmTomorrowCount">0 planned</div>
       </div>
@@ -1151,19 +1151,12 @@ body::after {
   // ---------- date helpers ----------
   function pad2(n) { return String(n).padStart(2, '0'); }
   function dateToKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-  function getActiveDateString() {
-    const now = new Date();
-    if (now.getHours() < 6) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - 1);
-      return dateToKey(d);
-    }
-    return dateToKey(now);
-  }
+  // The to-do day starts at midnight, matching the calendar: a task dated
+  // on the calendar shows in Today on that date.
+  function getActiveDateString() { return dateToKey(new Date()); }
   function getTomorrowDateString() {
-    const now = new Date();
-    const d = new Date(now);
-    if (now.getHours() >= 6) d.setDate(d.getDate() + 1);
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
     return dateToKey(d);
   }
   function formatDate(yyyy_mm_dd) {
@@ -1476,7 +1469,7 @@ body::after {
     cb.type = 'checkbox';
     cb.className = 'gm-check';
     cb.checked = !!goal.done;
-    if (readOnly) { cb.disabled = true; cb.title = 'Activates at 6 AM tomorrow'; }
+    if (readOnly) { cb.disabled = true; cb.title = 'Becomes Today at midnight'; }
     cb.addEventListener('change', () => {
       const list = getGoals(key);
       if (!list[idx]) return;
@@ -1779,7 +1772,7 @@ body::after {
   // ---------- Goals: recurring daily, weekly and monthly goals ----------
   // Stored under 'pgoals:' (never 'goals:', which the rollover treats as dates).
   //   pgoals:daily | pgoals:weekly | pgoals:monthly   [{ id, text, cat?, created }]  recurring goals
-  //   pgoals:dlog  { 'YYYY-MM-DD': [ids] }   daily check-offs (day = to-do list's 6 AM day)
+  //   pgoals:dlog  { 'YYYY-MM-DD': [ids] }   daily check-offs (days start at midnight)
   //   pgoals:wlog  { 'YYYY-MM-DD': [ids] }   weekly check-offs, keyed by the week's Sunday
   //   pgoals:mlog  { 'YYYY-MM':    [ids] }   monthly check-offs
   // Goals repopulate (unchecked) every day / week / month; streaks count
@@ -2081,7 +2074,7 @@ body::after {
   // Score the streak from past days FIRST (rollover deletes them), then pull
   // unfinished goals into today and redraw. Runs at boot, after the cloud
   // copy is applied (sync would otherwise restore yesterday's keys and drop
-  // today's list), and when the 6 AM day boundary passes in an open tab.
+  // today's list), and when midnight passes in an open tab.
   // rollover() saves through localStorage, so the rolled-over list is the
   // version that gets synced.
   let activeDate = getActiveDateString();
