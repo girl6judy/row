@@ -207,6 +207,10 @@ body.topbar-modal-open {
     <span class="topbar-pill-label">FOCUS</span>
     <span class="topbar-pill-count" id="topbarFocusCount">—/—</span>
   </a>
+  <a href="calendar.html" class="topbar-pill" id="topbarCalendar" aria-label="Calendar">
+    <span class="topbar-pill-dot"></span>
+    <span class="topbar-pill-label">CALENDAR</span>
+  </a>
   <a href="health.html" class="topbar-pill" id="topbarStack">
     <span class="topbar-pill-dot"></span>
     <span class="topbar-pill-label">STACK</span>
