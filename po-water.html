@@ -31,7 +31,7 @@ Contact: rowan.wisere@gmail.com
 const CONFIG = {
   appTitle: "Water Coach",
 
-  // Default unit. Options: "bottle" | "glass" | "oz" | "ml"
+  // Default unit. Options: "bottle" | "glass" | "oz" (U.S. fl oz)
   unit: "bottle",
 
   // Volume per "bottle" / "glass" in ml. 500 = standard water bottle,
@@ -599,18 +599,17 @@ html, body {
         <div class="seg" id="setUnit">
           <button data-u="bottle">Bottles</button>
           <button data-u="glass">Glasses</button>
-          <button data-u="oz">oz</button>
-          <button data-u="ml">ml</button>
+          <button data-u="oz">fl oz</button>
         </div>
       </div>
       <div class="field-row">
         <div class="field">
-          <label>Bottle size (ml)</label>
-          <input type="number" id="setBottleMl" min="100" max="2000" step="50">
+          <label>Bottle size (fl oz)</label>
+          <input type="number" id="setBottleMl" min="3" max="68" step="0.1">
         </div>
         <div class="field">
-          <label>Glass size (ml)</label>
-          <input type="number" id="setGlassMl" min="100" max="500" step="10">
+          <label>Glass size (fl oz)</label>
+          <input type="number" id="setGlassMl" min="3" max="17" step="0.5">
         </div>
       </div>
     </div>
@@ -695,7 +694,7 @@ html, body {
     { id: 'phenyl',      name: 'Phenylephrine',                      cat: 'Decongestant', unit: 'mg',           defaultDose: 10,   mlPerUnit: 20,    note: 'Vasoconstrictor — mild' },
     { id: 'nicotine',    name: 'Nicotine pouch (Velo / Zyn)',        cat: 'Stim',         unit: 'pouches/day',  defaultDose: 4,    mlPerUnit: 62.5,  note: 'Vasoconstriction + dry mouth' },
     { id: 'nicpatch',    name: 'Nicotine patch',                     cat: 'Stim',         unit: 'mg',           defaultDose: 14,   mlPerUnit: 18,    note: '24-h transdermal · sustained release' },
-    { id: 'alcohol',     name: 'Alcohol',                            cat: 'Depressant',   unit: 'drinks/day',   defaultDose: 1,    mlPerUnit: 400,   note: '~10ml urine per gram ethanol — adds up fast' },
+    { id: 'alcohol',     name: 'Alcohol',                            cat: 'Depressant',   unit: 'drinks/day',   defaultDose: 1,    mlPerUnit: 400,   note: '~0.3 fl oz urine per gram ethanol — adds up fast' },
     { id: 'cannabis',    name: 'Cannabis / THC',                     cat: 'Other',        unit: 'sessions/day', defaultDose: 1,    mlPerUnit: 250,   note: 'Cottonmouth — saliva gland inhibition' },
     { id: 'creatine',    name: 'Creatine monohydrate',               cat: 'Supplement',   unit: 'g/day',        defaultDose: 5,    mlPerUnit: 80,    note: 'Pulls water into muscle cells — drink more' },
     { id: 'preworkout',  name: 'Pre-workout (caffeine + others)',    cat: 'Stim',         unit: 'servings/day', defaultDose: 1,    mlPerUnit: 300,   note: 'High-stim formula on top of caffeine' },
@@ -730,7 +729,7 @@ html, body {
     s.unit = s.unit || CONFIG.unit || 'bottle';
     s.bottleMl = s.bottleMl || CONFIG.bottleMl || 500;
     s.glassMl  = s.glassMl  || CONFIG.glassMl  || 250;
-    s.weightUnit = s.weightUnit || 'kg';
+    s.weightUnit = s.weightUnit || 'lb';
     s.profile = Object.assign({}, CONFIG.profile, s.profile || {});
     s.caffeineMgPerDay = (s.caffeineMgPerDay != null) ? s.caffeineMgPerDay : (CONFIG.caffeineMgPerDay || 200);
     s.substances = Array.isArray(s.substances) ? s.substances : (CONFIG.defaultSubstances || []);
@@ -741,6 +740,26 @@ html, body {
     try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
   }
   let state = loadState();
+
+  // U.S. customary units: body weight in lb, volumes shown in fl oz.
+  // Volumes are still stored in ml internally (the target formula uses ml).
+  const ML_PER_FLOZ = 29.5735;
+  const KG_TO_LB = 2.20462;
+  function convertWeight(v, from, to) {
+    if (!v || from === to) return v;
+    const out = from === 'kg' ? v * KG_TO_LB : v / KG_TO_LB;
+    return Math.round(out * 10) / 10;
+  }
+  // One-time switch of saved data: kg -> lb, ml display -> fl oz.
+  if (!state.usUnitsDone) {
+    if (state.weightUnit !== 'lb') {
+      state.profile.weightKg = convertWeight(state.profile.weightKg, state.weightUnit || 'kg', 'lb');
+      state.weightUnit = 'lb';
+    }
+    if (state.unit === 'ml') state.unit = 'oz';
+    state.usUnitsDone = true;
+    saveState();
+  }
   $('appTitle').textContent = CONFIG.appTitle || 'Water Coach';
 
   // Helpers
@@ -784,24 +803,26 @@ html, body {
   function unitVolMl() {
     if (state.unit === 'bottle') return state.bottleMl || 500;
     if (state.unit === 'glass')  return state.glassMl  || 250;
-    if (state.unit === 'oz')     return 30;     // 1 fl oz ≈ 29.57 ml
+    if (state.unit === 'oz')     return ML_PER_FLOZ;
     return 1;                                   // ml
   }
   function unitLabelPlural() {
     if (state.unit === 'bottle') return 'bottles';
     if (state.unit === 'glass')  return 'glasses';
-    if (state.unit === 'oz')     return 'oz';
+    if (state.unit === 'oz')     return 'fl oz';
     return 'ml';
   }
   function unitLabelSingular() {
     if (state.unit === 'bottle') return 'bottle';
     if (state.unit === 'glass')  return 'glass';
-    if (state.unit === 'oz')     return 'oz';
+    if (state.unit === 'oz')     return 'fl oz';
     return 'ml';
   }
+  // Shows a volume (stored in ml) in U.S. units: fl oz, or gallons from 1 gal up.
   function fmtMl(ml) {
-    if (ml >= 1000) return (ml / 1000).toFixed(1) + ' L';
-    return Math.round(ml) + ' ml';
+    const oz = ml / ML_PER_FLOZ;
+    if (oz >= 128) return (oz / 128).toFixed(2).replace(/0$/, '') + ' gal';
+    return Math.round(oz) + ' fl oz';
   }
 
   // ============================================================
@@ -858,7 +879,7 @@ html, body {
     const u = state.weightUnit;
     const wDisp = u === 'lb' ? (state.profile.weightKg).toFixed(0) : state.profile.weightKg.toFixed(0);
     let html = '';
-    html += '<div class="why-row"><span class="why-label">Base (' + wDisp + ' ' + u + ' × 35 ml)</span><span class="why-val">' + fmtMl(calc.base) + '</span></div>';
+    html += '<div class="why-row"><span class="why-label">Base (' + wDisp + ' ' + u + ' × ' + (u === 'lb' ? '0.54 fl oz per lb' : '35 ml per kg') + ')</span><span class="why-val">' + fmtMl(calc.base) + '</span></div>';
     if (calc.exercise > 0)
       html += '<div class="why-row"><span class="why-label">+ Exercise (' + state.profile.activityHrsPerWeek + ' h/wk)</span><span class="why-val">+ ' + fmtMl(calc.exercise) + '</span></div>';
     if (calc.caffeine > 0)
@@ -868,7 +889,7 @@ html, body {
     });
     if (calc.adjust > 0)
       html += '<div class="why-row"><span class="why-label">+ Sex / age adjustment</span><span class="why-val">+ ' + fmtMl(calc.adjust) + '</span></div>';
-    html += '<div class="why-row total"><span class="why-label">Daily target</span><span class="why-val">' + fmtMl(calc.total) + ' ≈ ' + targetUnits + ' ' + unitLabelPlural() + '</span></div>';
+    html += '<div class="why-row total"><span class="why-label">Daily target</span><span class="why-val">' + (state.unit === 'oz' ? targetUnits + ' fl oz' : fmtMl(calc.total) + ' ≈ ' + targetUnits + ' ' + unitLabelPlural()) + '</span></div>';
     wrap.innerHTML = html;
   }
 
@@ -957,8 +978,8 @@ html, body {
     $('setAge').value = state.profile.age;
     $('setActivity').value = state.profile.activityHrsPerWeek;
     $('setCaffeine').value = state.caffeineMgPerDay;
-    $('setBottleMl').value = state.bottleMl;
-    $('setGlassMl').value = state.glassMl;
+    $('setBottleMl').value = Math.round(state.bottleMl / ML_PER_FLOZ * 10) / 10;
+    $('setGlassMl').value = Math.round(state.glassMl / ML_PER_FLOZ * 10) / 10;
 
     setSegActive('setUnit', state.unit);
     setSegActive('setWeightUnit', state.weightUnit);
@@ -983,7 +1004,11 @@ html, body {
     });
   }
   bindSeg('setUnit', 'u', (v) => { state.unit = v; saveState(); renderWater(); });
-  bindSeg('setWeightUnit', 'u', (v) => { state.weightUnit = v; saveState(); renderWater(); });
+  bindSeg('setWeightUnit', 'u', (v) => {
+    // Convert the saved weight so switching units never just relabels it.
+    state.profile.weightKg = convertWeight(state.profile.weightKg, state.weightUnit, v);
+    state.weightUnit = v; saveState(); renderSettings(); renderWater();
+  });
   bindSeg('setSex', 's', (v) => { state.profile.sex = v; saveState(); renderWater(); });
 
   ['setWeight','setAge','setActivity','setCaffeine','setBottleMl','setGlassMl'].forEach(id => {
@@ -993,8 +1018,8 @@ html, body {
       else if (id === 'setAge') state.profile.age = v || 0;
       else if (id === 'setActivity') state.profile.activityHrsPerWeek = v || 0;
       else if (id === 'setCaffeine') state.caffeineMgPerDay = v || 0;
-      else if (id === 'setBottleMl') state.bottleMl = v || 500;
-      else if (id === 'setGlassMl') state.glassMl = v || 250;
+      else if (id === 'setBottleMl') state.bottleMl = v ? v * ML_PER_FLOZ : 500;   // entered in fl oz
+      else if (id === 'setGlassMl') state.glassMl = v ? v * ML_PER_FLOZ : 250;     // entered in fl oz
       saveState(); renderWater();
     });
   });

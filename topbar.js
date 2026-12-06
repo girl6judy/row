@@ -300,7 +300,7 @@ body.topbar-modal-open {
     const totalMl = base + exercise + caffeine + subs + adjust;
     let unitVol;
     if (state.unit === 'glass') unitVol = state.glassMl || 250;
-    else if (state.unit === 'oz') unitVol = 30;
+    else if (state.unit === 'oz') unitVol = 29.5735;
     else if (state.unit === 'ml') unitVol = 1;
     else unitVol = state.bottleMl || 500;
     const total = Math.max(1, Math.ceil(totalMl / unitVol));
