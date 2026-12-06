@@ -211,6 +211,11 @@ body.topbar-modal-open {
     <span class="topbar-pill-dot"></span>
     <span class="topbar-pill-label">CALENDAR</span>
   </a>
+  <a href="books.html" class="topbar-pill" id="topbarBooks" aria-label="Books">
+    <span class="topbar-pill-dot"></span>
+    <span class="topbar-pill-label">BOOKS</span>
+    <span class="topbar-pill-count" id="topbarBooksCount">0🔥</span>
+  </a>
   <a href="health.html" class="topbar-pill" id="topbarStack">
     <span class="topbar-pill-dot"></span>
     <span class="topbar-pill-label">STACK</span>
@@ -342,6 +347,21 @@ body.topbar-modal-open {
       s.total ? s.done + '/' + s.total : '0/0';
     document.getElementById('topbarWaterCount').textContent =
       w.total ? w.done + '/' + w.total : '0/0';
+
+    // Books: current reading streak (alive through today if yesterday was logged).
+    const booksCount = document.getElementById('topbarBooksCount');
+    if (booksCount) {
+      let days = {};
+      try { days = (JSON.parse(localStorage.getItem('books_v1')) || {}).days || {}; } catch (e) {}
+      const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const d = new Date();
+      if (days[key(d)] == null) d.setDate(d.getDate() - 1);
+      let streak = 0;
+      while (days[key(d)] != null) { streak++; d.setDate(d.getDate() - 1); }
+      booksCount.textContent = streak + '🔥';
+      const booksEl = document.getElementById('topbarBooks');
+      if (booksEl) booksEl.setAttribute('aria-label', 'Books: ' + streak + '-day reading streak');
+    }
 
     setPillStatus(goalsEl, classifyStatus(g.done, g.total));
     setPillStatus(stackEl, classifyStatus(s.done, s.total));

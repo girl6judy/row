@@ -1014,6 +1014,7 @@ body::after {
     const out = { text: g.text, done: false };
     if (validCat(g.cat)) out.cat = g.cat;
     if (validTime(g.time)) out.time = g.time;
+    if (Number.isFinite(g.dur) && g.dur >= 15 && g.dur <= 720) out.dur = g.dur;
     return out;
   }
   // Task times are stored as "HH:MM" (24-hour); shown as "9:30 AM".
@@ -1369,7 +1370,9 @@ body::after {
     if (validTime(goal.time)) {
       const tm = document.createElement('span');
       tm.className = 'gm-time';
-      tm.textContent = formatTime(goal.time);
+      const d = Number(goal.dur);
+      const len = (d >= 15 && d <= 720) ? ' · ' + (Math.floor(d / 60) ? Math.floor(d / 60) + 'h' : '') + (d % 60 ? (Math.floor(d / 60) ? ' ' : '') + d % 60 + 'm' : '') : '';
+      tm.textContent = formatTime(goal.time) + len;
       li.appendChild(tm);
     }
 

@@ -244,6 +244,19 @@ button, input, select { font-family: inherit; }
 .ev:hover { z-index: 2; filter: brightness(1.08); }
 .ev-time { display: block; font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; opacity: 0.8; }
 .ev-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Drag the bottom edge of a task to change how long it takes */
+.ev-resize {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 7px;
+  cursor: ns-resize; touch-action: none;
+}
+.ev-resize::after {
+  content: ''; position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%);
+  width: 18px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0;
+  transition: opacity 0.15s;
+}
+.ev:hover .ev-resize::after, .ev.is-resizing .ev-resize::after { opacity: 0.45; }
+.ev.is-resizing { z-index: 5; box-shadow: 0 0 0 2px var(--success); cursor: ns-resize; }
+.field.dur { font-family: var(--font-mono); }
 .ev.is-short { white-space: nowrap; text-overflow: ellipsis; padding-top: 2px; padding-bottom: 2px; }
 .ev.is-short .ev-time { display: inline; margin-right: 4px; }
 .ev.is-short .ev-text { display: inline; }
@@ -395,12 +408,13 @@ button, input, select { font-family: inherit; }
       <form class="add" id="addForm" autocomplete="off">
         <input class="add-text" id="addText" type="text" aria-label="New task">
         <input class="field time" id="addTime" type="time" aria-label="Time (optional)">
+        <select class="field dur" id="addDur" aria-label="How long it takes"></select>
         <select class="field cat" id="addCat" data-cat="" aria-label="Category"></select>
         <button type="submit" class="btn btn-primary">+ Add</button>
       </form>
       <div class="side-note" id="sideNote" hidden>Past day: it's read-only. Unfinished tasks move to today on the home page.</div>
       <div class="side-hint">
-        Click a time slot to add a task there. Drag tasks to move them; drop on <em>all-day</em> to clear the time.
+        Click a time slot to add a task there. Drag tasks to move them, or drag a task's bottom edge to change how long it takes. Drop on <em>all-day</em> to clear the time.
         Keys: <kbd>D</kbd> <kbd>W</kbd> <kbd>M</kbd> views, <kbd>T</kbd> today, <kbd>←</kbd> <kbd>→</kbd> back / forward.
       </div>
       <div class="sr-only" id="liveMsg" role="status" aria-live="polite"></div>
@@ -425,6 +439,15 @@ button, input, select { font-family: inherit; }
   ];
   const validCat = (c) => CATEGORIES.some(x => x.id === c) ? c : '';
   const validTime = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '') ? t : '';
+  // Task length in minutes (15 min – 12 h). Tasks without one are drawn 30 minutes long.
+  const DEFAULT_DUR = 30;
+  const validDur = (d) => (Number.isFinite(d) && d >= 15 && d <= 720) ? Math.round(d / 15) * 15 : 0;
+  const durOf = (g) => validDur(g && g.dur) || DEFAULT_DUR;
+  function fmtDur(m) {
+    const h = Math.floor(m / 60), r = m % 60;
+    return (h ? h + 'h' : '') + (h && r ? ' ' : '') + (r ? r + 'm' : '');
+  }
+  const DUR_CHOICES = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720];
   function getTasks(d) {
     try { const v = JSON.parse(localStorage.getItem('goals:' + d)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
   }
@@ -612,7 +635,7 @@ button, input, select { font-family: inherit; }
   // WEEK / DAY VIEW (time grid)
   // ===========================================================
   const SLOT = 15;            // minutes; clicks and drops snap to this
-  const EV_MINUTES = 30;      // tasks have a start time only; draw them 30 minutes tall
+  // Each task is drawn from its start time for its length (durOf), 30 min if unset.
   function hourPx() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hour')) || 52; }
 
   function renderTimeGrid(root, days) {
@@ -695,9 +718,10 @@ button, input, select { font-family: inherit; }
         ev.style.left = 'calc(' + (lane / lanes * 100) + '% + 2px)';
         ev.style.width = 'calc(' + (100 / lanes) + '% - 4px)';
         ev.innerHTML = '<span class="ev-time"></span><span class="ev-text"></span>';
-        ev.querySelector('.ev-time').textContent = fmtTime(g.time);
+        const endT = timeOfMinutes(Math.min(24 * 60 - 1, minutesOf(g.time) + durOf(g)));
+        ev.querySelector('.ev-time').textContent = height >= 34 ? fmtTime(g.time) + ' – ' + fmtTime(endT) : fmtTime(g.time);
         ev.querySelector('.ev-text').textContent = g.text;
-        ev.title = fmtTime(g.time) + ' · ' + g.text;
+        ev.title = fmtTime(g.time) + ' – ' + fmtTime(endT) + ' (' + fmtDur(durOf(g)) + ') · ' + g.text;
         ev.setAttribute('role', 'button');
         ev.tabIndex = 0;
         ev.setAttribute('aria-label', fmtTime(g.time) + ', ' + g.text + (g.done ? ', done' : ''));
@@ -705,6 +729,7 @@ button, input, select { font-family: inherit; }
         ev.addEventListener('click', open);
         ev.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(e); });
         makeDraggable(ev, k, idx, g);
+        if (!isPast(k) && !g.done) addResizeHandle(ev, k, idx, g);
         col.appendChild(ev);
       });
       // Click an empty slot -> add a task at that time
@@ -742,6 +767,44 @@ button, input, select { font-family: inherit; }
     scroll.scrollTop = target / 60 * H;
   }
   const yIn = (col, e) => e.clientY - col.getBoundingClientRect().top;
+
+  // Drag a task's bottom edge to change its length (snaps to 15 minutes).
+  function addResizeHandle(ev, k, idx, g) {
+    const handle = document.createElement('div');
+    handle.className = 'ev-resize';
+    handle.title = 'Drag to change how long it takes';
+    handle.setAttribute('aria-hidden', 'true');
+    ev.appendChild(handle);
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const col = ev.parentElement;
+      const start = minutesOf(g.time);
+      let dur = durOf(g);
+      ev.draggable = false;
+      ev.classList.add('is-resizing');
+      try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+      const timeEl = ev.querySelector('.ev-time');
+      const move = (m) => {
+        const endMins = snap(yIn(col, m));
+        dur = Math.max(15, Math.min(24 * 60 - start, endMins - start));
+        dur = Math.min(720, Math.round(dur / 15) * 15);
+        ev.style.height = (Math.max(22, dur / 60 * hourPx()) - 2) + 'px';
+        timeEl.textContent = fmtTime(g.time) + ' – ' + fmtTime(timeOfMinutes(Math.min(24 * 60 - 1, start + dur))) + ' · ' + fmtDur(dur);
+      };
+      const up = () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', up);
+        handle.removeEventListener('pointercancel', up);
+        ev.classList.remove('is-resizing');
+        announce('"' + g.text + '" now takes ' + fmtDur(dur) + '.');
+        updateTask(k, idx, t => { t.dur = dur; });
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', up);
+      handle.addEventListener('pointercancel', up);
+    });
+    handle.addEventListener('click', (e) => e.stopPropagation());
+  }
   function snap(y) {
     const mins = Math.round((y / hourPx()) * 60 / SLOT) * SLOT;
     return Math.min(24 * 60 - SLOT, Math.max(0, mins));
@@ -750,7 +813,7 @@ button, input, select { font-family: inherit; }
   function layoutEvents(tasks) {
     const H = hourPx();
     const evs = tasks.map((g, idx) => ({ g, idx })).filter(({ g }) => validTime(g.time))
-      .map(e => ({ ...e, start: minutesOf(e.g.time) }))
+      .map(e => ({ ...e, start: minutesOf(e.g.time), end: Math.min(24 * 60, minutesOf(e.g.time) + durOf(e.g)) }))
       .sort((a, b) => a.start - b.start || a.idx - b.idx);
     const out = [];
     let cluster = [], clusterEnd = -1;
@@ -759,7 +822,7 @@ button, input, select { font-family: inherit; }
       cluster.forEach(e => {
         let lane = laneEnds.findIndex(end => end <= e.start);
         if (lane === -1) { lane = laneEnds.length; laneEnds.push(0); }
-        laneEnds[lane] = e.start + EV_MINUTES;
+        laneEnds[lane] = e.end;
         e.lane = lane;
       });
       cluster.forEach(e => { e.lanes = laneEnds.length; out.push(e); });
@@ -768,10 +831,10 @@ button, input, select { font-family: inherit; }
     evs.forEach(e => {
       if (cluster.length && e.start >= clusterEnd) flush();
       cluster.push(e);
-      clusterEnd = Math.max(clusterEnd, e.start + EV_MINUTES);
+      clusterEnd = Math.max(clusterEnd, e.end);
     });
     if (cluster.length) flush();
-    return out.map(e => ({ ...e, top: e.start / 60 * H, height: Math.max(22, EV_MINUTES / 60 * H) }));
+    return out.map(e => ({ ...e, top: e.start / 60 * H, height: Math.max(22, (e.end - e.start) / 60 * H) }));
   }
   function placeNowLine() {
     document.querySelectorAll('.now-line, .now-label').forEach(x => x.remove());
@@ -824,6 +887,14 @@ button, input, select { font-family: inherit; }
     sel.value = validCat(current);
     sel.dataset.cat = sel.value;
   }
+  function fillDurs(sel, current) {
+    sel.innerHTML = '<option value="">Length</option>' +
+      DUR_CHOICES.map(m => '<option value="' + m + '">' + fmtDur(m) + '</option>').join('');
+    if (current && !DUR_CHOICES.includes(current)) {
+      const o = document.createElement('option'); o.value = current; o.textContent = fmtDur(current); sel.appendChild(o);
+    }
+    sel.value = current ? String(current) : '';
+  }
   function renderSide() {
     const k = selected;
     const tasks = getTasks(k);
@@ -857,7 +928,7 @@ button, input, select { font-family: inherit; }
       const tools = document.createElement('div');
       tools.className = 'item-tools';
       if (past) {
-        if (validTime(g.time)) { const s = document.createElement('span'); s.className = 'field time'; s.style.lineHeight = '26px'; s.textContent = fmtTime(g.time); tools.appendChild(s); }
+        if (validTime(g.time)) { const s = document.createElement('span'); s.className = 'field time'; s.style.lineHeight = '26px'; s.textContent = fmtTime(g.time) + (validDur(g.dur) ? ' · ' + fmtDur(g.dur) : ''); tools.appendChild(s); }
       } else {
         const time = document.createElement('input');
         time.type = 'time'; time.className = 'field time'; time.value = validTime(g.time);
@@ -872,7 +943,12 @@ button, input, select { font-family: inherit; }
         move.type = 'date'; move.className = 'field'; move.value = k; move.min = activeDate();
         move.setAttribute('aria-label', 'Move "' + g.text + '" to another date');
         move.addEventListener('change', () => { if (move.value && move.value !== k && !isPast(move.value)) moveTask(k, idx, move.value); });
-        tools.append(time, cat, move);
+        const dur = document.createElement('select');
+        dur.className = 'field dur';
+        dur.setAttribute('aria-label', 'How long "' + g.text + '" takes');
+        fillDurs(dur, validDur(g.dur));
+        dur.addEventListener('change', () => updateTask(k, idx, t => { const v = validDur(parseInt(dur.value, 10)); if (v) t.dur = v; else delete t.dur; }));
+        tools.append(time, dur, cat, move);
       }
       if (tools.childNodes.length) li.appendChild(tools);
       list.appendChild(li);
@@ -890,14 +966,16 @@ button, input, select { font-family: inherit; }
     const g = { text, done: false };
     const c = validCat($('addCat').value); if (c) g.cat = c;
     const t = validTime($('addTime').value); if (t) g.time = t;
+    const du = validDur(parseInt($('addDur').value, 10)); if (du) g.dur = du;
     const l = getTasks(selected); l.push(g); saveTasks(selected, l);
-    $('addText').value = ''; $('addTime').value = '';
+    $('addText').value = ''; $('addTime').value = ''; $('addDur').value = '';
     flashKey = selected + '|' + text;
     announce('Added "' + text + '" on ' + longDate(selected) + (t ? ' at ' + fmtTime(t) : '') + '.');
     render();
     $('addText').focus();
   });
   fillCats($('addCat'), '', 'No category', false);
+  fillDurs($('addDur'), 0);
   $('addCat').addEventListener('change', () => { $('addCat').dataset.cat = $('addCat').value; });
 
   // ===========================================================
